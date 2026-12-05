@@ -33,7 +33,6 @@ import {
 } from "@/models/profile";
 import type { User } from "@/models/user";
 import { type AuthSession, isGuardianRole, LOCAL_CHILD_SESSION } from "@/models/auth";
-import { verifySessionServerAction } from "@/app/actions/auth";
 import { authService, type AuthService } from "@/services/auth/authService";
 import {
     chatSocketService,
@@ -640,7 +639,15 @@ function buildUnauthenticatedState(previousSentenceRevision: number) {
     };
 }
 
-export const createBoardStore = (profileService: LocalProfileService = localProfileService) =>
+type BoardSessionTransport = {
+    verifySession: () => Promise<{ ok: boolean; session: AuthSession | null }>;
+    signOut: () => Promise<{ ok: boolean }>;
+};
+
+export const createBoardStore = (
+    sessionTransport: BoardSessionTransport,
+    profileService: LocalProfileService = localProfileService,
+) =>
     createStore<BoardState>()((set, get) => {
         let persistenceBlocked = true;
         let authGeneration = 0;
@@ -880,7 +887,7 @@ export const createBoardStore = (profileService: LocalProfileService = localProf
 
             logout: (authSvc = authService) => {
                 get().handleSessionExpired();
-                void authSvc.signOut().catch(() => undefined);
+                void authSvc.signOut(sessionTransport.signOut).catch(() => undefined);
             },
 
             hydrateFromStorage: async (svc = profileService) => {
@@ -888,10 +895,10 @@ export const createBoardStore = (profileService: LocalProfileService = localProf
                 authService.cleanupLegacyAuthStorage();
                 let session: AuthSession | null = null;
                 if (authService.hasPendingLogout()) {
-                    void authService.completePendingSignOut().catch(() => undefined);
+                    void authService.completePendingSignOut(sessionTransport.signOut).catch(() => undefined);
                 } else if (authService.hasBrowserSession()) {
                     try {
-                        const serverRes = await verifySessionServerAction();
+                        const serverRes = await sessionTransport.verifySession();
                         if (serverRes?.ok && serverRes.session) session = serverRes.session;
                     } catch {
                         // Server verification may be unavailable offline.

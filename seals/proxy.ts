@@ -1,7 +1,6 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import type { Database } from "@/models/supabase/database.types";
-import { AUTH_COOKIE_NAME, isAuthCookieName, sessionCookieOptions } from "@/models/supabase/authCookie";
+import { sessionCookieOptions } from "@/models/supabase/authCookie";
+import { refreshProxySession } from "@/services/auth/proxySession.server";
 
 const SESSION_COOKIE_NAME = "wikahon_session";
 
@@ -11,40 +10,23 @@ export async function proxy(request: NextRequest) {
         request,
     });
 
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    const hasSupabaseAuthCookie = request.cookies
-        .getAll()
-        .some((cookie) => isAuthCookieName(cookie.name));
-
-    if (url && key && hasSupabaseAuthCookie) {
-        const supabase = createServerClient<Database>(url, key, {
-            cookieOptions: { name: AUTH_COOKIE_NAME, secure: process.env.NODE_ENV === "production" },
-            cookies: {
-                getAll() {
-                    return request.cookies.getAll();
-                },
-                setAll(cookiesToSet, headers) {
-                    for (const { name, value } of cookiesToSet) {
-                        request.cookies.set(name, value);
-                    }
-                    response = NextResponse.next({
-                        request,
-                    });
-                    for (const { name, value, options } of cookiesToSet) {
-                        response.cookies.set(name, value, sessionCookieOptions(options));
-                    }
-                    for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
-                },
-            },
-        });
-
-        try {
-            await supabase.auth.getUser();
-        } catch {
-            // Offline mode or transient network failures must never block app-shell rendering.
-        }
-    }
+    await refreshProxySession({
+        readCookies() {
+            return request.cookies.getAll();
+        },
+        writeCookies(cookiesToSet, headers) {
+            for (const { name, value } of cookiesToSet) {
+                request.cookies.set(name, value);
+            }
+            response = NextResponse.next({
+                request,
+            });
+            for (const { name, value, options } of cookiesToSet) {
+                response.cookies.set(name, value, sessionCookieOptions(options));
+            }
+            for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
+        },
+    });
 
     if (request.cookies.has(SESSION_COOKIE_NAME)) {
         response.cookies.delete(SESSION_COOKIE_NAME);

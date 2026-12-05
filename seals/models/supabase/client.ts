@@ -1,9 +1,11 @@
 import { createBrowserClient, parseCookieHeader, serializeCookieHeader } from "@supabase/ssr";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
+import { readBrowserCookies, writeBrowserCookie } from "@/lib/browser/cookies";
+import type { BoardSupabaseClient } from "./contracts";
 import type { Database } from "./database.types";
 import { AUTH_COOKIE_NAME, sessionCookieOptions } from "./authCookie";
 
-export type BoardSupabaseClient = SupabaseClient<Database>;
+export type { BoardSupabaseClient } from "./contracts";
 
 let browserClient: BoardSupabaseClient | undefined;
 
@@ -22,11 +24,11 @@ export function getSupabaseBrowserClient(): BoardSupabaseClient | null {
         auth: { detectSessionInUrl: false },
         cookies: {
             getAll() {
-                return parseCookieHeader(document.cookie);
+                return parseCookieHeader(readBrowserCookies());
             },
             setAll(cookiesToSet) {
                 for (const { name, value, options } of cookiesToSet) {
-                    document.cookie = serializeCookieHeader(name, value, sessionCookieOptions(options));
+                    writeBrowserCookie(serializeCookieHeader(name, value, sessionCookieOptions(options)));
                 }
             },
         },

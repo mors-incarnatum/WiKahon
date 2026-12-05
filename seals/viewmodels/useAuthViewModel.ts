@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
     loginServerAction,
+    logoutServerAction,
     resendConfirmationEmailServerAction,
     signupServerAction,
 } from "@/app/actions/auth";
@@ -133,7 +134,7 @@ export function useAuthViewModel(initialMode: AuthMode = "login") {
 
         setIsSubmitting(true);
         try {
-            await authService.completePendingSignOut();
+            await authService.completePendingSignOut(logoutServerAction);
             const res = await loginServerAction(validation.data);
             if (!res.ok || !res.session) {
                 setError(res.error ?? "Invalid email/username or password.");
@@ -185,7 +186,7 @@ export function useAuthViewModel(initialMode: AuthMode = "login") {
 
         setIsSubmitting(true);
         try {
-            await authService.completePendingSignOut();
+            await authService.completePendingSignOut(logoutServerAction);
             const res = await signupServerAction({
                 ...validation.data,
                 role,

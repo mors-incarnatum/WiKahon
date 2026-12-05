@@ -1,4 +1,4 @@
-import type { ScribbleOcrEngine } from "@/services/scribble/scribbleOcrService";
+import type { ScribbleOcrEngine } from "@/models/scribble";
 
 export default function ScribbleRecognitionSettings({
     engine,

@@ -8,6 +8,7 @@ import {
     chatTimestamp,
     createBoundChatSocketHandlers,
     filterClearedChatMessages,
+    isOwnChatMessage,
     matchesChatBindingContext,
     resolveChatBindingContext,
 } from "@/store/useBoardStore";
@@ -203,6 +204,7 @@ export function useParentChatViewModel(
             sendError,
         },
         actions: {
+            isOwnMessage: (message: ChatMessage) => isOwnChatMessage(message, currentUserId, senderRole),
             onClose: handleClose,
             setDraft,
             removeDraftToken: chatDraft.actions.removeDraftToken,

@@ -1,4 +1,4 @@
-import { canResetPassword } from "@/app/actions/passwordRecovery";
+import { canResetPassword } from "@/services/auth/passwordRecovery.server";
 import PasswordRecoveryView from "@/app/components/PasswordRecoveryView";
 
 export default async function ResetPasswordPage() {

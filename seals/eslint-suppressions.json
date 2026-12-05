@@ -1,0 +1,281 @@
+{
+  "app/components/BoardGrid.tsx": {
+    "no-restricted-syntax": {
+      "count": 9
+    }
+  },
+  "app/components/BoardSettings.tsx": {
+    "no-restricted-syntax": {
+      "count": 32
+    }
+  },
+  "app/components/BoardShell.tsx": {
+    "@next/next/no-img-element": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 29
+    }
+  },
+  "app/components/CatalogManager.tsx": {
+    "@next/next/no-img-element": {
+      "count": 2
+    },
+    "no-restricted-syntax": {
+      "count": 9
+    }
+  },
+  "app/components/CategoryWheel.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "app/components/LoginView.tsx": {
+    "no-restricted-syntax": {
+      "count": 14
+    }
+  },
+  "app/components/ParentChatModal.tsx": {
+    "@next/next/no-img-element": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 15
+    }
+  },
+  "app/components/PasswordRecoveryView.tsx": {
+    "no-restricted-syntax": {
+      "count": 9
+    }
+  },
+  "app/components/PinnedVocabulary.tsx": {
+    "@next/next/no-img-element": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/components/ScribblePracticeModal.tsx": {
+    "@next/next/no-img-element": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 10
+    }
+  },
+  "app/components/ScribbleWritingPad.tsx": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "app/components/SentenceStrip.tsx": {
+    "@next/next/no-img-element": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "app/components/TileActionMenu.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "app/components/TileButton.tsx": {
+    "@next/next/no-img-element": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 19
+    }
+  },
+  "app/components/TileEditor.tsx": {
+    "@next/next/no-img-element": {
+      "count": 2
+    },
+    "no-restricted-syntax": {
+      "count": 11
+    }
+  },
+  "lib/board.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "lib/boardDefaults.ts": {
+    "no-restricted-syntax": {
+      "count": 20
+    }
+  },
+  "lib/session.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "models/supabase/boardRepository.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "models/supabase/mappers.ts": {
+    "no-restricted-syntax": {
+      "count": 19
+    }
+  },
+  "models/supabase/server.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "models/supabase/sessionMapper.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "scripts/provisionSupabaseUsers.mjs": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "services/chat/chatSocketService.ts": {
+    "no-restricted-syntax": {
+      "count": 14
+    }
+  },
+  "services/cloud/cloudSyncService.ts": {
+    "no-restricted-syntax": {
+      "count": 16
+    }
+  },
+  "services/scribble/scribbleOcrService.ts": {
+    "no-restricted-syntax": {
+      "count": 15
+    }
+  },
+  "services/storage/backupService.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "services/storage/localProfileService.ts": {
+    "no-restricted-syntax": {
+      "count": 30
+    }
+  },
+  "services/storage/mediaRepository.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "services/tts/ttsService.ts": {
+    "no-restricted-syntax": {
+      "count": 7
+    }
+  },
+  "store/BoardProvider.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "store/useBoardStore.ts": {
+    "no-restricted-syntax": {
+      "count": 51
+    }
+  },
+  "viewmodels/boardPageMemory.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "viewmodels/homeColorGroups.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "viewmodels/useAuthViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "viewmodels/useBoardContextMenuViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "viewmodels/useBoardGridViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 16
+    }
+  },
+  "viewmodels/useBoardSettingsViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 46
+    }
+  },
+  "viewmodels/useBoardShellViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 16
+    }
+  },
+  "viewmodels/useCatalogManagerViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "viewmodels/useCategoryWheelViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "viewmodels/useChatDraftViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 12
+    }
+  },
+  "viewmodels/useChatHistoryViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "viewmodels/useHomeLayoutPreference.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "viewmodels/useMediaUrl.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "viewmodels/useParentChatViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 18
+    }
+  },
+  "viewmodels/usePasswordRecoveryViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "viewmodels/usePinnedVocabularyViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "viewmodels/useScribblePracticeViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 19
+    }
+  },
+  "viewmodels/useSentenceViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "viewmodels/useTileEditorViewModel.ts": {
+    "no-restricted-syntax": {
+      "count": 15
+    }
+  }
+}

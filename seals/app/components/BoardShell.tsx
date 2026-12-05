@@ -8,7 +8,6 @@ import { BoardPageMemoryContext, createBoardPageMemory } from "@/viewmodels/boar
 import { resolveTokenColor, type SentenceToken, type ColorMode, type ColorSystemId } from "@/lib/board";
 import { useMediaUrl } from "@/viewmodels/useMediaUrl";
 import { ChatDraftContext } from "@/viewmodels/useChatDraftViewModel";
-/* eslint-disable @next/next/no-img-element */
 import { palette } from "@/app/theme";
 import { useBoardShellViewModel, SentenceContext } from "@/viewmodels/useBoardShellViewModel";
 import { EditContext } from "@/viewmodels/useEditModeViewModel";

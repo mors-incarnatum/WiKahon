@@ -1,8 +1,9 @@
+import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient, type User } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import type { AuthSession } from "@/models/auth";
-import type { BoardSupabaseClient } from "./client";
+import type { BoardSupabaseClient } from "./contracts";
 import type { Database } from "./database.types";
 import { AUTH_COOKIE_NAME, sessionCookieOptions } from "./authCookie";
 import { mapSupabaseUserToSession, type UserAccountProfileRow } from "./sessionMapper";

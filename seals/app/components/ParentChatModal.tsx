@@ -1,11 +1,9 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useRef, useState } from "react";
 import { palette } from "@/app/theme";
 import { resolveTokenColor, type ColorMode, type ColorSystemId, type SentenceToken } from "@/lib/board";
-import type { ChatConnectionStatus } from "@/services/chat/chatSocketService";
-import { isOwnChatMessage } from "@/store/useBoardStore";
+import type { ChatConnectionStatus } from "@/models/chat";
 import { useMediaUrl } from "@/viewmodels/useMediaUrl";
 import { useParentChatViewModel } from "@/viewmodels/useParentChatViewModel";
 import { useChatHistoryViewModel } from "@/viewmodels/useChatHistoryViewModel";
@@ -280,7 +278,7 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                         s.messages.map(m => {
                             const verified = m.verified === true;
                             const pending = !verified && !!m.pendingContext;
-                            const own = isOwnChatMessage(m, s.currentUserId, s.senderRole);
+                            const own = a.isOwnMessage(m);
                             const name = own
                                 ? "You"
                                 : !verified

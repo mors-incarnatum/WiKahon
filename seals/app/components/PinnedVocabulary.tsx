@@ -15,7 +15,6 @@ function PinnedTile({ tile, color, onActivate }: { tile: Tile; color: ColorKey; 
             {tile.iconName === "speech" && !tile.mediaId && <span aria-hidden="true">💬</span>}
             {src && (
                 // Local board photos can use device-only blob URLs.
-                // eslint-disable-next-line @next/next/no-img-element
                 <img src={src} alt="" draggable={false} width={32} height={32} />
             )}
             {tile.label}

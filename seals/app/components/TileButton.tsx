@@ -1,11 +1,9 @@
 "use client";
 /* Animated local symbols intentionally use img to preserve GIF playback when explicitly enabled. */
-/* eslint-disable @next/next/no-img-element */
 import { useContext, type CSSProperties } from "react";
 import { resolveBoardTileColor, type Tile, type ColorKey, type CatalogBoard } from "@/lib/board";
 import { palette } from "@/app/theme";
-import type { BoardData } from "@/store/useBoardStore";
-import { useBoardStore } from "@/store/BoardProvider";
+import type { BoardData } from "@/models/boardData";
 import { ChatDraftContext } from "@/viewmodels/useChatDraftViewModel";
 import { useTileInteractionViewModel } from "@/viewmodels/useTileInteractionViewModel";
 import { useMediaUrl } from "@/viewmodels/useMediaUrl";
@@ -70,7 +68,7 @@ export default function TileButton({
     onEdit: () => void;
     onMove?: () => void;
 }) {
-    const events = useTileInteractionViewModel(tile, hidden, onEdit, onMove, boardId);
+    const { colorSystem, allBoards, ...events } = useTileInteractionViewModel(tile, hidden, onEdit, onMove, boardId);
     const chatDraft = useContext(ChatDraftContext);
     const isSelectingForChat = Boolean(chatDraft?.state.isComposing);
     const selectedCount =
@@ -78,8 +76,6 @@ export default function TileButton({
             ? (chatDraft?.state.selectedTileCounts[tile.id] ?? 0)
             : 0;
     const isChatSelected = selectedCount > 0;
-    const colorSystem = useBoardStore(s => s.colorSystem);
-    const allBoards = useBoardStore(s => s.boards);
     const actualColor = boards
         ? resolveBoardTileColor(tile, allBoards, appearance.colorMode, colorSystem, boardId)
         : appearance.colorMode === "neutral"

@@ -1,4 +1,6 @@
-export type ScribbleOcrEngine = "puter" | "tesseract" | "local";
+import type { ScribbleOcrEngine } from "@/models/scribble";
+
+export type { ScribbleOcrEngine } from "@/models/scribble";
 export type ScribbleMode = "freehand" | "tracing";
 
 export interface NormalizedGrid {

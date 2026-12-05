@@ -20,6 +20,8 @@ export function useTileInteractionViewModel(
     const chatDraft = useContext(ChatDraftContext);
     const edit = useEditContext();
     const config = useBoardStore(s => s.accessConfig);
+    const colorSystem = useBoardStore(s => s.colorSystem);
+    const allBoards = useBoardStore(s => s.boards);
     const isSelectingForChat = Boolean(chatDraft?.state.isComposing);
 
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -69,6 +71,8 @@ export function useTileInteractionViewModel(
     };
 
     return {
+        colorSystem,
+        allBoards,
         onClick: activate,
         onPointerDown: (e: React.PointerEvent) => {
             if (e.button !== 0) return;

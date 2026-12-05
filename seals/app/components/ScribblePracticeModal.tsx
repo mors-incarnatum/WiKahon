@@ -14,7 +14,6 @@ const choice = `${choiceBase} border-slate-300 bg-white text-slate-700 hover:bg-
 const selectedChoice = `${choiceBase} border-sky-700 bg-sky-700 text-white hover:bg-sky-800`;
 const modeButton = "min-h-11 rounded-md px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
-/* eslint-disable @next/next/no-img-element */
 function TargetSymbol({ tile }: { tile: TargetTile }) {
     const { src, missingMedia } = useMediaUrl(tile.iconName, tile.mediaId);
     return (

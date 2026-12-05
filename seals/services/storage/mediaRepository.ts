@@ -1,3 +1,5 @@
+import { processBrowserPhoto } from "@/lib/browser/photo";
+
 export interface StoredMediaRecord {
     key: string;
     profileId: string;
@@ -228,69 +230,5 @@ export async function validateAndProcessPhoto(
     if (file.size <= 0 || file.size > MAX_PHOTO_BYTES) {
         return { ok: false, error: "Image must be between 1 byte and 10 MB." };
     }
-    if (typeof document === "undefined") {
-        return { ok: false, error: "Image processing requires a browser environment." };
-    }
-
-    const objectUrl = URL.createObjectURL(file);
-    try {
-        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-            const el = new Image();
-            el.onload = () => resolve(el);
-            el.onerror = () => reject(new Error("The selected file could not be decoded as an image."));
-            el.src = objectUrl;
-        });
-
-        const srcW = img.naturalWidth;
-        const srcH = img.naturalHeight;
-        if (!srcW || !srcH) {
-            return { ok: false, error: "The selected image has invalid dimensions." };
-        }
-
-        let sx = 0;
-        let sy = 0;
-        let sw = srcW;
-        let sh = srcH;
-        if (cropSquare) {
-            const side = Math.min(srcW, srcH);
-            sx = Math.floor((srcW - side) / 2);
-            sy = Math.floor((srcH - side) / 2);
-            sw = side;
-            sh = side;
-        }
-
-        const scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(sw, sh));
-        const destW = Math.max(1, Math.round(sw * scale));
-        const destH = Math.max(1, Math.round(sh * scale));
-
-        const canvas = document.createElement("canvas");
-        canvas.width = destW;
-        canvas.height = destH;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-            return { ok: false, error: "Could not prepare image canvas." };
-        }
-        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, destW, destH);
-
-        const outType = file.type === "image/png" ? "image/png" : "image/webp";
-        const blob = await new Promise<Blob>((resolve, reject) => {
-            canvas.toBlob(
-                result => (result ? resolve(result) : reject(new Error("Failed to encode processed image."))),
-                outType,
-                0.88,
-            );
-        });
-
-        return {
-            ok: true,
-            data: { blob, mimeType: outType, width: destW, height: destH },
-        };
-    } catch (error) {
-        return {
-            ok: false,
-            error: error instanceof Error ? error.message : "Could not process image.",
-        };
-    } finally {
-        URL.revokeObjectURL(objectUrl);
-    }
+    return processBrowserPhoto(file, cropSquare, MAX_PHOTO_EDGE);
 }

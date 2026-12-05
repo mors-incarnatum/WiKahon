@@ -1,7 +1,8 @@
-import { logoutServerAction } from "@/app/actions/auth";
+import { readBrowserCookies, writeBrowserCookie } from "@/lib/browser/cookies";
 import type { AuthSession } from "@/models/auth";
 import { isAuthCookieName } from "@/models/supabase/authCookie";
-import { getSupabaseBrowserClient, type BoardSupabaseClient } from "@/models/supabase/client";
+import { getSupabaseBrowserClient } from "@/models/supabase/client";
+import type { BoardSupabaseClient } from "@/models/supabase/contracts";
 import { mapSupabaseUserToSession, type UserAccountProfileRow } from "@/models/supabase/sessionMapper";
 import type { StorageLike } from "@/services/storage/localProfileService";
 
@@ -14,6 +15,7 @@ export const AUTH_BROADCAST_STORAGE_KEY = "wikahon-auth-event-v1";
 export const PENDING_LOGOUT_STORAGE_KEY = "wikahon-pending-logout-v1";
 
 type AuthBroadcastEventType = "SIGNED_OUT" | "SESSION_REFRESHED";
+type SignOutOnServer = () => Promise<{ ok: boolean }>;
 
 interface AuthBroadcastPayload {
     type: AuthBroadcastEventType;
@@ -112,8 +114,7 @@ export class AuthService {
     }
 
     private getBrowserAuthCookieNames(): string[] {
-        if (typeof document === "undefined") return [];
-        return document.cookie.split(";").map(entry => entry.split("=", 1)[0].trim())
+        return readBrowserCookies().split(";").map(entry => entry.split("=", 1)[0].trim())
             .filter(isAuthCookieName);
     }
 
@@ -126,17 +127,16 @@ export class AuthService {
     }
 
     private clearBrowserAuthCookies(): void {
-        if (typeof document === "undefined") return;
         try {
             for (const name of this.getBrowserAuthCookieNames()) {
-                document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax`;
+                writeBrowserCookie(`${name}=; Path=/; Max-Age=0; SameSite=Lax`);
             }
         } catch {
             // Ignore cookie access errors.
         }
     }
 
-    private async executeDeviceSignOut(epoch: number): Promise<void> {
+    private async executeDeviceSignOut(epoch: number, signOutOnServer: SignOutOnServer): Promise<void> {
         let localSucceeded = true;
         const client = this.getClient();
         if (client && this.logoutEpoch === epoch) {
@@ -155,7 +155,7 @@ export class AuthService {
 
         let serverSucceeded = false;
         try {
-            const res = await logoutServerAction();
+            const res = await signOutOnServer();
             serverSucceeded = Boolean(res?.ok);
         } catch {
             serverSucceeded = false;
@@ -198,12 +198,10 @@ export class AuthService {
                 }
             }
         }
-        if (typeof document !== "undefined") {
-            try {
-                document.cookie = "wikahon_session=; Path=/; Max-Age=0; SameSite=Lax";
-            } catch {
-                // Ignore cookie write errors.
-            }
+        try {
+            writeBrowserCookie("wikahon_session=; Path=/; Max-Age=0; SameSite=Lax");
+        } catch {
+            // Ignore cookie write errors.
         }
     }
 
@@ -326,14 +324,14 @@ export class AuthService {
         };
     }
 
-    async completePendingSignOut(): Promise<void> {
+    async completePendingSignOut(signOutOnServer: SignOutOnServer): Promise<void> {
         if (!this.hasPendingLogout()) return;
         if (this.pendingSignOutPromise) {
             return this.pendingSignOutPromise;
         }
         const epoch = this.logoutEpoch;
         this.cleanupLegacyAuthStorage();
-        const task = this.executeDeviceSignOut(epoch).finally(() => {
+        const task = this.executeDeviceSignOut(epoch, signOutOnServer).finally(() => {
             if (this.pendingSignOutPromise === task) {
                 this.pendingSignOutPromise = null;
             }
@@ -342,14 +340,14 @@ export class AuthService {
         return task;
     }
 
-    async signOut(userId?: string | null): Promise<void> {
+    async signOut(signOutOnServer: SignOutOnServer, userId?: string | null): Promise<void> {
         if (this.pendingSignOutPromise) return this.pendingSignOutPromise;
         const epoch = ++this.logoutEpoch;
         this.markPendingLogout(userId);
         this.cleanupLegacyAuthStorage();
         this.broadcastLogout();
 
-        const task = this.executeDeviceSignOut(epoch).finally(() => {
+        const task = this.executeDeviceSignOut(epoch, signOutOnServer).finally(() => {
             if (this.pendingSignOutPromise === task) {
                 this.pendingSignOutPromise = null;
             }

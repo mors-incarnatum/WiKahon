@@ -1,17 +1,12 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { ChatMessage } from "@/models/boardData";
+import type { ChatConnectionStatus } from "@/models/chat";
 import { getSupabaseBrowserClient, type BoardSupabaseClient } from "@/models/supabase/client";
 
 const MAX_SYNC_MESSAGES = 100;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type ChatConnectionStatus =
-    | "disconnected"
-    | "connecting"
-    | "connected"
-    | "unconfigured"
-    | "unlinked"
-    | "error";
+export type { ChatConnectionStatus } from "@/models/chat";
 
 export interface ChatBindingContext {
     userId: string;

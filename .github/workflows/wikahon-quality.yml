@@ -1,0 +1,56 @@
+name: WiKahon quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Lint, type-check, and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: seals
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: seals/package-lock.json
+      - name: Check that lint debt only decreases
+        if: github.event_name == 'pull_request'
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import { existsSync, readFileSync } from 'node:fs';
+
+          const filename = 'eslint-suppressions.json';
+          const baseFile = `seals/${filename}`;
+          const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+          // The first parent of GitHub's PR merge commit is the target branch.
+          if (!existsSync(filename) || !git('ls-tree', '--full-tree', '--name-only', 'HEAD^1', '--', baseFile)) {
+            process.exit(0);
+          }
+          const before = JSON.parse(git('show', `HEAD^1:${baseFile}`));
+          const after = JSON.parse(readFileSync(filename, 'utf8'));
+          for (const [file, rules] of Object.entries(after)) {
+            for (const [rule, { count }] of Object.entries(rules)) {
+              if (count > (before[file]?.[rule]?.count ?? 0)) {
+                console.error(`Lint baseline grew for ${file} (${rule}).`);
+                process.exitCode = 1;
+              }
+            }
+          }
+          NODE
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build

@@ -1,10 +1,10 @@
 import { COLOR_SYSTEMS, uid, type CatalogBoard, type ColorSystemId, type Tile } from "@/lib/board";
 import { initialData, readColorSystem, sanitizeInactiveCatalogLayouts } from "@/lib/boardDefaults";
 import type { BoardData } from "@/models/boardData";
-import { PROFILE_SCHEMA_VERSION, type LocalProfileDocument } from "@/models/profile";
+import { PROFILE_SCHEMA_VERSION, type CloudProfileSummary, type LocalProfileDocument } from "@/models/profile";
 import { getSupabaseBrowserClient, type BoardSupabaseClient } from "@/models/supabase/client";
 import { SupabaseBoardRepository, type IBoardRepository } from "@/models/supabase/boardRepository";
-import type { Json, ProfileRow } from "@/models/supabase/database.types";
+import type { Json } from "@/models/supabase/database.types";
 import {
     boardToRow,
     settingsToRow,
@@ -58,7 +58,7 @@ export class CloudSyncService {
         return { id: data.user.id, email: data.user.email ?? null };
     }
 
-    async listCloudProfiles(userId: string): Promise<{ ok: boolean; profiles: ProfileRow[]; error?: string }> {
+    async listCloudProfiles(userId: string): Promise<{ ok: boolean; profiles: CloudProfileSummary[]; error?: string }> {
         const client = this.getClient();
         if (!client) return { ok: false, profiles: [], error: "Supabase is not configured." };
         try {
@@ -233,7 +233,7 @@ export class CloudSyncService {
     }
 
     async downloadAsLocalCopy(
-        cloudProfile: ProfileRow,
+        cloudProfile: CloudProfileSummary,
         userId: string,
         targetLocalProfileId?: string,
     ): Promise<{ ok: boolean; doc?: LocalProfileDocument; error?: string }> {
@@ -395,7 +395,7 @@ export class CloudSyncService {
         currentRevision: number | null,
         isLocalDirty: boolean,
         targetLocalProfileId?: string,
-    ): Promise<{ ok: boolean; doc?: LocalProfileDocument; updated?: boolean; conflictProfile?: ProfileRow; error?: string }> {
+    ): Promise<{ ok: boolean; doc?: LocalProfileDocument; updated?: boolean; conflictProfile?: CloudProfileSummary; error?: string }> {
         const res = await this.listCloudProfiles(userId);
         if (!res.ok || res.profiles.length === 0) {
             return { ok: res.ok, updated: false, ...(res.error ? { error: res.error } : {}) };

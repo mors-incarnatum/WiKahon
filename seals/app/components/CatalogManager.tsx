@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ICONS, SPEECH_ICON_NAME, iconPath, isSpeechIcon, COLOR_SYSTEMS } from "@/lib/board";

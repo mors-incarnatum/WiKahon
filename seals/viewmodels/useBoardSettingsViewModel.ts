@@ -14,10 +14,9 @@ import { discardPreparedMedia, mediaRepository } from "@/services/storage/mediaR
 import { localProfileService } from "@/services/storage/localProfileService";
 import { extractBoardData } from "@/store/useBoardStore";
 import type { BoardData, FeatureFlags } from "@/models/boardData";
-import { PROFILE_SCHEMA_VERSION } from "@/models/profile";
+import { PROFILE_SCHEMA_VERSION, type CloudProfileSummary } from "@/models/profile";
 import { LOCAL_CHILD_SESSION, type ProvisionedChildAccount } from "@/models/auth";
 import { cloudSyncService, type CloudUser } from "@/services/cloud/cloudSyncService";
-import type { ProfileRow } from "@/models/supabase/database.types";
 import {
     deleteChildAccountServerAction,
     listProvisionedChildAccountsServerAction,
@@ -203,7 +202,7 @@ export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsT
                 : null,
         [currentUser],
     );
-    const [cloudProfiles, setCloudProfiles] = useState<ProfileRow[]>([]);
+    const [cloudProfiles, setCloudProfiles] = useState<CloudProfileSummary[]>([]);
     const [cloudStatus, setCloudStatus] = useState<{ ok: boolean; message: string } | null>(null);
     const [cloudBusy, setCloudBusy] = useState(false);
     const [confirmDeleteCloudProfileId, setConfirmDeleteCloudProfileId] = useState<string | null>(null);
@@ -790,7 +789,7 @@ export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsT
                     setCloudBusy(false);
                 }
             },
-            downloadCloudProfile: async (profile: ProfileRow) => {
+            downloadCloudProfile: async (profile: CloudProfileSummary) => {
                 if (!sessionCloudUser) return;
                 setCloudBusy(true);
                 setCloudStatus(null);
@@ -827,7 +826,7 @@ export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsT
             cancelDeleteCloudProfile: () => {
                 setConfirmDeleteCloudProfileId(null);
             },
-            deleteCloudProfile: async (profile: ProfileRow) => {
+            deleteCloudProfile: async (profile: CloudProfileSummary) => {
                 if (!sessionCloudUser || cloudBusy) return;
                 setCloudBusy(true);
                 setCloudStatus(null);

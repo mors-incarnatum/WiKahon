@@ -2,7 +2,6 @@
 import { useRef } from "react";
 import { useSentenceContext } from "@/viewmodels/useBoardShellViewModel";
 import { useMediaUrl } from "@/viewmodels/useMediaUrl";
-/* eslint-disable @next/next/no-img-element */
 import { resolveTokenColor, type SentenceToken, type ColorMode, type ColorSystemId } from "@/lib/board";
 import { palette } from "@/app/theme";
 

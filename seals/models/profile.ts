@@ -22,6 +22,13 @@ export interface ProfileSummary {
     ownerUserId?: string | null;
 }
 
+export interface CloudProfileSummary {
+    id: string;
+    owner_id: string;
+    name: string;
+    revision: number;
+}
+
 export interface OfflineDesignatedProfileSummary {
     localProfileId: string;
     name: string;
