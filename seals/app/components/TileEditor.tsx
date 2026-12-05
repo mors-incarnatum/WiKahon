@@ -177,6 +177,7 @@ export default function TileEditor(props: TileEditorTarget) {
                                 Color
                                 <select
                                     value={s.customDraft.colorKey ?? ""}
+                                    disabled={!s.canChooseTileColor}
                                     onChange={e => a.patch({ colorKey: (e.target.value || undefined) as ColorKey | undefined })}
                                 >
                                     <option value="">Use catalog color</option>
@@ -187,6 +188,7 @@ export default function TileEditor(props: TileEditorTarget) {
                                     ))}
                                 </select>
                             </label>
+                            {!s.canChooseTileColor && <p>The current color key sets this word’s color.</p>}
                             <label>
                                 Word class (modified palette)
                                 <select
@@ -346,6 +348,7 @@ export default function TileEditor(props: TileEditorTarget) {
                             color={s.previewColor}
                         />
                     </div>
+                    {s.previewDestination && <p>Destination: {s.previewDestination}</p>}
                     <p>{s.preview.spokenText || s.preview.label || "Choose a word or create your own."}</p>
                     <button
                         type="button"

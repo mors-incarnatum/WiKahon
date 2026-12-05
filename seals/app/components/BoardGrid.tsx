@@ -31,7 +31,39 @@ export default function BoardGrid({ boardId }: { boardId: string }) {
                 onScroll={a.onScroll}
                 onKeyDown={a.onKeyDown}
             >
-                {s.pages.map(p => (
+                {s.grouped ? (
+                    <div className="flex flex-col gap-4 p-2">
+                        {s.groups.map(group => (
+                            <section key={group.label} aria-label={group.label}>
+                                <h3 className="mb-2 text-sm font-bold">{group.label}</h3>
+                                <div className={`board-grid gap-${s.appearance.gridGap}`} style={{ gridTemplateColumns: "repeat(auto-fill, minmax(100px, 1fr))", gridAutoRows: "110px", containerType: "inline-size", touchAction: "pan-x pan-y" }}>
+                                    {group.cells.map(c => (
+                                        <div key={`${c.sourcePage}/${c.key}`} data-group-tile-id={c.tile?.id} data-source-page={c.sourcePage} data-cell={c.key}>
+                                            <TileButton tile={c.tile} hidden={false} editing={edit.state.isEditMode} moving={false}
+                                                color={s.boards[c.tile?.categoryId ?? ""]?.colorKey ?? "slate"} boards={s.boards}
+                                                boardId={boardId} appearance={s.appearance} onEdit={() => a.open(c.key, c.sourcePage)} />
+                                        </div>
+                                    ))}
+                                </div>
+                            </section>
+                        ))}
+                        {s.groups.length === 0 && <p>No visible tiles on Home.</p>}
+                        {edit.state.isEditMode && (
+                            <div className="flex flex-wrap items-center gap-3 pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => a.setAddingWords(true)}
+                                    className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800"
+                                >
+                                    + Add words
+                                </button>
+                                <p className="text-xs text-slate-600">
+                                    Switch to Saved grid in Board Layout to move or unhide hidden tiles.
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                ) : s.pages.map(p => (
                     <section key={p.page} className="board-page" data-board-page={p.page}>
                         <div
                             className={`board-grid gap-${s.appearance.gridGap}`}
@@ -67,7 +99,7 @@ export default function BoardGrid({ boardId }: { boardId: string }) {
                 ))}
             </div>
 
-            <div
+            {!s.grouped && <div
                 className="board-page-indicator"
                 aria-live="polite"
                 style={
@@ -88,8 +120,9 @@ export default function BoardGrid({ boardId }: { boardId: string }) {
                         + Add page
                     </button>
                 )}
-            </div>
+            </div>}
 
+            {s.pinEnabled && <p role="status" className="sr-only">{s.pinStatus}</p>}
             {s.moving && (
                 <p role="status">
                     Choose a destination slot (scroll for other pages) · Escape to cancel
@@ -109,12 +142,12 @@ export default function BoardGrid({ boardId }: { boardId: string }) {
                 <TileActionMenu
                     label={s.targetTile?.label ?? "Tile"}
                     hidden={!!s.placement?.hidden}
-                    canPin={s.targetTile?.kind === "word"}
+                    canPin={s.pinEnabled && s.targetTile?.kind === "word"}
                     pinned={s.isTargetPinned}
                     onClose={a.close}
                     onEdit={() => a.setEditor("edit")}
                     onReplace={() => a.setEditor("replace")}
-                    onMove={a.startMove}
+                    onMove={s.grouped ? undefined : a.startMove}
                     onHide={a.toggleHidden}
                     onTogglePin={a.togglePinTarget}
                     onRemove={a.remove}
@@ -128,7 +161,12 @@ export default function BoardGrid({ boardId }: { boardId: string }) {
                     cell={s.target}
                     tile={s.editor === "edit" ? s.targetTile : undefined}
                     onClose={a.close}
+                    onSaved={s.grouped ? a.revealSaved : undefined}
+                    showDestination={s.grouped}
                 />
+            )}
+            {s.grouped && s.addingWords && edit.state.isEditMode && (
+                <TileEditor boardId={boardId} multi showDestination onClose={() => a.setAddingWords(false)} onSaved={a.revealSaved} />
             )}
         </>
     );

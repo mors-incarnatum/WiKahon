@@ -1,9 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/models/supabase/database.types";
+import { AUTH_COOKIE_NAME, isAuthCookieName, sessionCookieOptions } from "@/models/supabase/authCookie";
 
 const SESSION_COOKIE_NAME = "wikahon_session";
-const PUBLIC_AUTH_PATHS = new Set(["/login", "/register", "/forgot-password"]);
 
 /** Refreshes Supabase Auth session cookies without blocking or redirecting /board offline routes. */
 export async function proxy(request: NextRequest) {
@@ -13,18 +13,18 @@ export async function proxy(request: NextRequest) {
 
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    const isPublicAuthPage = PUBLIC_AUTH_PATHS.has(request.nextUrl.pathname);
     const hasSupabaseAuthCookie = request.cookies
         .getAll()
-        .some((cookie) => cookie.name.startsWith("sb-"));
+        .some((cookie) => isAuthCookieName(cookie.name));
 
-    if (url && key && !(isPublicAuthPage && !hasSupabaseAuthCookie)) {
+    if (url && key && hasSupabaseAuthCookie) {
         const supabase = createServerClient<Database>(url, key, {
+            cookieOptions: { name: AUTH_COOKIE_NAME, secure: process.env.NODE_ENV === "production" },
             cookies: {
                 getAll() {
                     return request.cookies.getAll();
                 },
-                setAll(cookiesToSet) {
+                setAll(cookiesToSet, headers) {
                     for (const { name, value } of cookiesToSet) {
                         request.cookies.set(name, value);
                     }
@@ -32,8 +32,9 @@ export async function proxy(request: NextRequest) {
                         request,
                     });
                     for (const { name, value, options } of cookiesToSet) {
-                        response.cookies.set(name, value, options);
+                        response.cookies.set(name, value, sessionCookieOptions(options));
                     }
+                    for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
                 },
             },
         });
@@ -49,6 +50,7 @@ export async function proxy(request: NextRequest) {
         response.cookies.delete(SESSION_COOKIE_NAME);
     }
 
+    response.headers.set("Cache-Control", "private, no-store");
     return response;
 }
 

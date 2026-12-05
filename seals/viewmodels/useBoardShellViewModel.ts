@@ -16,12 +16,11 @@ import {
 } from "@/store/useBoardStore";
 import { useSentenceViewModel } from "./useSentenceViewModel";
 import { useChatDraftViewModel } from "./useChatDraftViewModel";
+import { useBoardContextMenuViewModel } from "./useBoardContextMenuViewModel";
 import { useEditModeViewModel } from "./useEditModeViewModel";
 
-export type ShellPanel = "settings" | "profiles" | "catalogs" | "layout" | "scribble" | "chat" | null;
-type LocalPanel = "settings" | "profiles" | "catalogs" | "layout" | null;
-
-const DEFAULT_PINNED_TILE_IDS = ["n-5", "n-3", "n-1", "p-4", "f-1"] as const;
+type LocalPanel = "settings" | "profiles" | "catalogs" | "layout" | "help" | null;
+export type ShellPanel = LocalPanel | "scribble" | "chat";
 
 export const SentenceContext = createContext<ReturnType<typeof useSentenceViewModel> | null>(null);
 
@@ -49,11 +48,6 @@ export function useBoardShellViewModel() {
     const storageError = useBoardStore(s => s.storageError);
     const dirty = useBoardStore(s => s.dirty);
     const featureFlags = useBoardStore(s => s.featureFlags);
-    const tiles = useBoardStore(s => s.tiles);
-    const boards = useBoardStore(s => s.boards);
-    const colorSystem = useBoardStore(s => s.colorSystem);
-    const tileAppearance = useBoardStore(s => s.tileAppearance);
-    const pinnedTileIds = useBoardStore(s => s.experimentalData?.pinnedTileIds);
     const chatMessages = useBoardStore(s => s.experimentalData?.chatMessages);
     const chatLastReadAt = useBoardStore(s => s.chatLastReadAt);
     const markChatRead = useBoardStore(s => s.markChatRead);
@@ -71,7 +65,8 @@ export function useBoardShellViewModel() {
     const [syncingCloud, setSyncingCloud] = useState(false);
     const [syncStatus, setSyncStatus] = useState<string | null>(null);
     const [wheelState, setWheelState] = useState<{
-        userId: string;
+        profileScope: string;
+        pathname: string;
         coords: { x: number; y: number };
     } | null>(null);
 
@@ -113,15 +108,7 @@ export function useBoardShellViewModel() {
     const isGuardian = isGuardianRole(currentUser?.role);
     const childLayoutEnabled = Boolean(featureFlags?.childBoardLayout);
     const canConfigureLayout = isGuardian || childLayoutEnabled;
-    const wheelEnabled = featureFlags?.categoryWheel ?? false;
-    const pinnedEnabled = featureFlags?.pinnedVocabulary ?? false;
-
-    const effectivePinnedIds =
-        pinnedTileIds && pinnedTileIds.length > 0 ? pinnedTileIds : DEFAULT_PINNED_TILE_IDS;
-
-    const pinnedTiles: Tile[] = pinnedEnabled
-        ? effectivePinnedIds.map(id => tiles[id]).filter((t): t is Tile => Boolean(t))
-        : [];
+    const isBoardRoute = pathname === "/board" || pathname.startsWith("/board/");
 
     const routePanel: ShellPanel =
         pathname === "/chat" ? "chat" : pathname === "/scribble" ? "scribble" : null;
@@ -130,8 +117,6 @@ export function useBoardShellViewModel() {
         currentUser && (localPanelState.userId === null || localPanelState.userId === currentUser.id)
             ? localPanelState.panel
             : null;
-
-    const wheel = currentUser && wheelState?.userId === currentUser.id ? wheelState.coords : null;
 
     const gatedLocalPanel: LocalPanel =
         (!isGuardian &&
@@ -145,6 +130,22 @@ export function useBoardShellViewModel() {
     const activePanel: ShellPanel = gatedLocalPanel ?? routePanel;
     const isChatOpen = pathname === "/chat";
     const isScribbleOpen = pathname === "/scribble";
+
+    const canOpenWheel = Boolean(
+        currentUser &&
+        isBoardRoute &&
+        featureFlags?.categoryWheel &&
+        activePanel === null &&
+        !edit.state.isEditMode &&
+        !chatDraft.state.isComposing,
+    );
+    const boardContextMenu = useBoardContextMenuViewModel({
+        canOpen: canOpenWheel,
+        onOpen: coords => setWheelState({ profileScope, pathname, coords }),
+    });
+    const wheel = canOpenWheel && wheelState?.profileScope === profileScope && wheelState.pathname === pathname
+        ? wheelState.coords
+        : null;
 
     const senderRole = isGuardian ? "guardian" : "child";
 
@@ -330,7 +331,14 @@ export function useBoardShellViewModel() {
         ? params.categoryId[0]
         : params?.categoryId;
 
-    const boardId = rawCategoryId ? decodeURIComponent(rawCategoryId) : "home";
+    let boardId = rawCategoryId || "home";
+    if (rawCategoryId) {
+        try {
+            boardId = decodeURIComponent(rawCategoryId);
+        } catch {
+            // Keep the raw ID so the catalog's unavailable state can handle it.
+        }
+    }
 
     return {
         sentence,
@@ -342,10 +350,11 @@ export function useBoardShellViewModel() {
             isGuardian,
             canConfigureLayout,
             panel: activePanel,
+            isBoardRoute,
             isChatOpen,
             unreadChatCount,
             isScribbleOpen,
-            wheel: wheelEnabled ? wheel : null,
+            wheel,
             boardId,
             activeProfileName,
             storageStatus,
@@ -355,11 +364,7 @@ export function useBoardShellViewModel() {
             syncingCloud,
             syncStatus,
             featureFlags,
-            wheelEnabled,
-            pinnedTiles,
-            boards,
-            tileAppearance,
-            colorSystem,
+            canOpenWheel,
         },
         actions: {
             setPanel,
@@ -384,22 +389,7 @@ export function useBoardShellViewModel() {
                 }
             },
             clearStorageError,
-            onContextMenu: (e: React.MouseEvent) => {
-                if (!currentUser || !wheelEnabled || isChatOpen || isScribbleOpen) return;
-                e.preventDefault();
-                setWheelState({ userId: currentUser.id, coords: { x: e.clientX, y: e.clientY } });
-            },
-            onKeyDown: (e: React.KeyboardEvent) => {
-                if (!currentUser || !wheelEnabled || isChatOpen || isScribbleOpen) return;
-
-                if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
-                    e.preventDefault();
-                    setWheelState({
-                        userId: currentUser.id,
-                        coords: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
-                    });
-                }
-            },
+            boardContextMenu,
         },
     };
 }

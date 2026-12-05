@@ -1,5 +1,6 @@
 import { logoutServerAction } from "@/app/actions/auth";
 import type { AuthSession } from "@/models/auth";
+import { isAuthCookieName } from "@/models/supabase/authCookie";
 import { getSupabaseBrowserClient, type BoardSupabaseClient } from "@/models/supabase/client";
 import { mapSupabaseUserToSession, type UserAccountProfileRow } from "@/models/supabase/sessionMapper";
 import type { StorageLike } from "@/services/storage/localProfileService";
@@ -110,16 +111,25 @@ export class AuthService {
         return this.pendingLogoutFallback;
     }
 
+    private getBrowserAuthCookieNames(): string[] {
+        if (typeof document === "undefined") return [];
+        return document.cookie.split(";").map(entry => entry.split("=", 1)[0].trim())
+            .filter(isAuthCookieName);
+    }
+
+    hasBrowserSession(): boolean {
+        try {
+            return this.getBrowserAuthCookieNames().length > 0;
+        } catch {
+            return false;
+        }
+    }
+
     private clearBrowserAuthCookies(): void {
         if (typeof document === "undefined") return;
         try {
-            const rawCookies = document.cookie ? document.cookie.split(";") : [];
-            for (const entry of rawCookies) {
-                const eqIndex = entry.indexOf("=");
-                const name = (eqIndex >= 0 ? entry.slice(0, eqIndex) : entry).trim();
-                if (name.startsWith("sb-")) {
-                    document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax`;
-                }
+            for (const name of this.getBrowserAuthCookieNames()) {
+                document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax`;
             }
         } catch {
             // Ignore cookie access errors.
@@ -198,6 +208,7 @@ export class AuthService {
     }
 
     async getSession(): Promise<AuthSession | null> {
+        if (this.hasPendingLogout() || !this.hasBrowserSession()) return null;
         const client = this.getClient();
         if (!client) return null;
 
@@ -222,22 +233,10 @@ export class AuthService {
             // Fall back to auth user metadata if user_accounts cannot be queried.
         }
 
-        return mapSupabaseUserToSession(user, accountRow, sessionData?.session?.expires_at);
-    }
-
-    async syncBrowserSession(tokens?: { accessToken: string; refreshToken: string }): Promise<void> {
-        this.clearPendingLogout();
-        if (!tokens?.accessToken || !tokens?.refreshToken) return;
-        const client = this.getClient();
-        if (!client) return;
-        try {
-            await client.auth.setSession({
-                access_token: tokens.accessToken,
-                refresh_token: tokens.refreshToken,
-            });
-        } catch {
-            // Ignore browser client sync errors; server cookies remain authoritative.
+        if (this.hasPendingLogout() || !this.hasBrowserSession() || sessionData.session?.user.id !== user.id) {
+            return null;
         }
+        return mapSupabaseUserToSession(user, accountRow, sessionData.session.expires_at);
     }
 
     broadcastLogout(): void {
@@ -344,6 +343,7 @@ export class AuthService {
     }
 
     async signOut(userId?: string | null): Promise<void> {
+        if (this.pendingSignOutPromise) return this.pendingSignOutPromise;
         const epoch = ++this.logoutEpoch;
         this.markPendingLogout(userId);
         this.cleanupLegacyAuthStorage();

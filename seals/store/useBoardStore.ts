@@ -15,6 +15,7 @@ import {
     type SentenceToken,
 } from "@/lib/board";
 import { createPresetCatalogLayout, initialData } from "@/lib/boardDefaults";
+import { getEffectivePinnedTileIds } from "@/lib/pinnedVocabulary";
 import {
     DEFAULT_FEATURE_FLAGS,
     type BoardData,
@@ -854,7 +855,6 @@ export const createBoardStore = (profileService: LocalProfileService = localProf
 
             applyAuthSession: session => {
                 authGeneration += 1;
-                authService.clearPendingLogout();
                 const expiresAt = session.expiresAt ?? null;
                 if (get().currentUser?.id === session.user.id) {
                     set({
@@ -889,7 +889,7 @@ export const createBoardStore = (profileService: LocalProfileService = localProf
                 let session: AuthSession | null = null;
                 if (authService.hasPendingLogout()) {
                     void authService.completePendingSignOut().catch(() => undefined);
-                } else {
+                } else if (authService.hasBrowserSession()) {
                     try {
                         const serverRes = await verifySessionServerAction();
                         if (serverRes?.ok && serverRes.session) session = serverRes.session;
@@ -910,16 +910,6 @@ export const createBoardStore = (profileService: LocalProfileService = localProf
                 }
                 set({ chatLastReadAt: readChatLastReadMap(), chatClearMarkers: readChatClearMarkers() });
 
-                const offlineChild = typeof navigator !== "undefined" && !navigator.onLine;
-                if (!session && offlineChild) {
-                    const designated = svc.listOfflineDesignatedProfiles();
-                    if (designated.length <= 1) {
-                        activateOfflineChildProfiles(designated[0]?.localProfileId, svc);
-                    } else {
-                        loadProfilesForUser(null, null, svc);
-                    }
-                    return;
-                }
                 loadProfilesForUser(
                     session?.user ?? null,
                     session?.expiresAt ?? null,
@@ -2256,9 +2246,10 @@ export const createBoardStore = (profileService: LocalProfileService = localProf
                 set({ chatLastReadAt: nextMap });
             },
 
-            togglePinnedTile: tileId =>
-                mutateBoard(d => {
-                    const prev = d.experimentalData?.pinnedTileIds ?? [];
+            togglePinnedTile: tileId => {
+                if (get().tiles[tileId]?.kind !== "word") return false;
+                return mutateBoard(d => {
+                    const prev = getEffectivePinnedTileIds(d.experimentalData?.pinnedTileIds, d.tiles);
                     const next = prev.includes(tileId)
                         ? prev.filter(id => id !== tileId)
                         : [...prev, tileId];
@@ -2266,7 +2257,8 @@ export const createBoardStore = (profileService: LocalProfileService = localProf
                         ...(d.experimentalData ?? {}),
                         pinnedTileIds: next,
                     };
-                }),
+                });
+            },
         };
     });
 

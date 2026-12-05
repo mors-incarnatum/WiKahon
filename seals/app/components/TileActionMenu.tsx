@@ -21,7 +21,7 @@ export default function TileActionMenu({
     onClose: () => void;
     onEdit: () => void;
     onReplace: () => void;
-    onMove: () => void;
+    onMove?: () => void;
     onHide: () => void;
     onTogglePin?: () => void;
     onRemove: () => void;
@@ -32,7 +32,7 @@ export default function TileActionMenu({
             <div className="action-list">
                 <button type="button" onClick={onEdit}>Edit Tile</button>
                 <button type="button" onClick={onReplace}>Replace</button>
-                <button type="button" onClick={onMove}>Move / Swap</button>
+                {onMove && <button type="button" onClick={onMove}>Move / Swap</button>}
                 <button type="button" onClick={onHide}>{hidden ? "Unhide" : "Hide"}</button>
                 {canPin && onTogglePin && (
                     <button type="button" onClick={onTogglePin}>{pinned ? "Unpin word" : "Pin word"}</button>

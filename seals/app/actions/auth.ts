@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import type { AuthSession } from "@/models/auth";
 import type { UserRole } from "@/models/user";
@@ -10,6 +10,7 @@ import {
     resolveSupabaseServerSession,
 } from "@/models/supabase/server";
 import { deleteServerSession } from "@/lib/serverSession";
+import { isAuthCookieName } from "@/models/supabase/authCookie";
 import {
     validateLoginInput,
     validateSignupInput,
@@ -19,7 +20,6 @@ import {
 export interface AuthActionResponse {
     ok: boolean;
     session?: AuthSession;
-    tokens?: { accessToken: string; refreshToken: string };
     error?: string;
     fieldErrors?: ValidationFieldErrors;
     requiresEmailConfirmation?: boolean;
@@ -147,7 +147,7 @@ export async function loginServerAction(input: {
         password: validation.data.password,
     });
 
-    if (error || !data.user) {
+    if (error || !data.user || !data.session) {
         return {
             ok: false,
             error: UNIFORM_LOGIN_ERROR,
@@ -159,7 +159,7 @@ export async function loginServerAction(input: {
     const session = await resolveSupabaseServerSession({
         client: supabase,
         user: data.user,
-        expiresAt: data.session?.expires_at,
+        expiresAt: data.session.expires_at,
     });
     if (!session) {
         return {
@@ -171,12 +171,6 @@ export async function loginServerAction(input: {
     return {
         ok: true,
         session,
-        tokens: data.session
-            ? {
-                  accessToken: data.session.access_token,
-                  refreshToken: data.session.refresh_token,
-              }
-            : undefined,
     };
 }
 
@@ -291,10 +285,6 @@ export async function signupServerAction(input: {
     return {
         ok: true,
         session,
-        tokens: {
-            accessToken: data.session.access_token,
-            refreshToken: data.session.refresh_token,
-        },
     };
 }
 
@@ -338,14 +328,23 @@ export async function resendConfirmationEmailServerAction(email: string): Promis
     };
 }
 
-/** Server Action: signs out of Supabase Auth locally on this device and clears any legacy session cookie. */
+/** Server Action: signs out on this device and clears its session cookies even if revocation fails. */
 export async function logoutServerAction(): Promise<{ ok: boolean }> {
-    const supabase = await createSupabaseServerClient();
-    if (supabase) {
-        await supabase.auth.signOut({ scope: "local" });
+    const cookieStore = await cookies();
+    const authCookies = cookieStore.getAll().filter(({ name }) => isAuthCookieName(name));
+    try {
+        const supabase = await createSupabaseServerClient();
+        if (supabase && authCookies.length > 0) {
+            const { error } = await supabase.auth.signOut({ scope: "local" });
+            if (error) return { ok: false };
+        }
+        return { ok: true };
+    } finally {
+        for (const { name } of authCookies) {
+            cookieStore.delete(name);
+        }
+        await deleteServerSession();
     }
-    await deleteServerSession();
-    return { ok: true };
 }
 
 /** Server Action: verifies the active Supabase Auth session on the server. */

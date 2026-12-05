@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import { BoardPageMemoryContext, createBoardPageMemory } from "@/viewmodels/boardPageMemory";
-import { resolveBoardTileColor, resolveTokenColor, type Tile, type ColorKey, type SentenceToken, type ColorMode, type ColorSystemId } from "@/lib/board";
+import { resolveTokenColor, type SentenceToken, type ColorMode, type ColorSystemId } from "@/lib/board";
 import { useMediaUrl } from "@/viewmodels/useMediaUrl";
 import { ChatDraftContext } from "@/viewmodels/useChatDraftViewModel";
 /* eslint-disable @next/next/no-img-element */
@@ -16,6 +16,8 @@ import SentenceStrip from "./SentenceStrip";
 import BoardSettings from "./BoardSettings";
 import CatalogManager from "./CatalogManager";
 import CategoryWheel from "./CategoryWheel";
+import BoardHelp from "./BoardHelp";
+import PinnedVocabulary from "./PinnedVocabulary";
 
 type IconName =
     | "volume"
@@ -28,7 +30,8 @@ type IconName =
     | "scribble"
     | "back"
     | "speech"
-    | "remove";
+    | "remove"
+    | "help";
 
 function HeaderIcon({ name, size = 22 }: { name: IconName; size?: number }) {
     const common = {
@@ -113,6 +116,14 @@ function HeaderIcon({ name, size = 22 }: { name: IconName; size?: number }) {
                     <path d="m6 6 12 12M18 6 6 18" />
                 </svg>
             );
+        case "help":
+            return (
+                <svg {...common}>
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 3.7" />
+                    <path d="M12 17h.01" />
+                </svg>
+            );
     }
 }
 
@@ -147,36 +158,6 @@ function SelectionTokenChip({
             {src && <img src={src} alt="" width={20} height={20} draggable={false} />}
             <span>{token.label}</span>
             <HeaderIcon name="remove" size={14} />
-        </button>
-    );
-}
-
-function PinnedTile({
-    tile,
-    color,
-    onActivate,
-}: {
-    tile: Tile;
-    color: ColorKey;
-    onActivate: () => void;
-}) {
-    const { src, missingMedia } = useMediaUrl(tile.iconName, tile.mediaId);
-
-    return (
-        <button
-            type="button"
-            className="pinned-tile"
-            style={{
-                backgroundColor: palette[color].surface,
-                borderColor: palette[color].border,
-                color: palette[color].text,
-            }}
-            onClick={onActivate}
-            aria-label={`${tile.label}${missingMedia ? ", photo unavailable" : ""}`}
-        >
-            {tile.iconName === "speech" && !tile.mediaId && <span aria-hidden="true">💬</span>}
-            {src && <img src={src} alt="" draggable={false} width={32} height={32} />}
-            {tile.label}
         </button>
     );
 }
@@ -450,12 +431,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                         padding: "10px 8px",
                                                         background: "transparent",
                                                         border: "none",
-                                                        borderBottom:
-                                                            (vm.state.featureFlags?.parentChildChat &&
-                                                                !isComposing) ||
-                                                            vm.state.canSyncCloud
-                                                                ? `1px solid ${palette.blue.surface}`
-                                                                : "none",
+                                                        borderBottom: `1px solid ${palette.blue.surface}`,
                                                         cursor: "pointer",
                                                         display: "flex",
                                                         alignItems: "center",
@@ -488,9 +464,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                             padding: "10px 8px",
                                                             background: "transparent",
                                                             border: "none",
-                                                            borderBottom: vm.state.canSyncCloud
-                                                                ? `1px solid ${palette.blue.surface}`
-                                                                : "none",
+                                                            borderBottom: `1px solid ${palette.blue.surface}`,
                                                             cursor: "pointer",
                                                             display: "flex",
                                                             alignItems: "center",
@@ -542,7 +516,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                         padding: "10px 8px",
                                                         background: "transparent",
                                                         border: "none",
-                                                        borderBottom: "none",
+                                                        borderBottom: `1px solid ${palette.blue.surface}`,
                                                         cursor: "pointer",
                                                         color: palette.blue.text,
                                                     }}
@@ -560,6 +534,30 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                         : "Get latest board"}
                                                 </button>
                                             )}
+
+                                            <button
+                                                type="button"
+                                                style={{
+                                                    textAlign: "left",
+                                                    width: "100%",
+                                                    padding: "10px 8px",
+                                                    background: "transparent",
+                                                    border: "none",
+                                                    borderBottom: "none",
+                                                    cursor: "pointer",
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    gap: 8,
+                                                    color: palette.blue.text,
+                                                }}
+                                                onClick={() => {
+                                                    setSidebarOpen(false);
+                                                    vm.actions.setPanel("help");
+                                                }}
+                                            >
+                                                <HeaderIcon name="help" size={18} />
+                                                <span>How it works</span>
+                                            </button>
                                         </div>
 
                                         <button
@@ -633,45 +631,13 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                         vm.state.isGuardian &&
                                         vm.edit.state.isEditMode && (
                                             <p className="edit-notice" role="status">
-                                                Edit mode · Select a tile to customize, move, or hide
-                                                it. Select an empty slot to add a word or folder.
+                                                Edit mode · Select a tile for editing options.
+                                                {vm.state.featureFlags?.pinnedVocabulary &&
+                                                    " Select a word to pin or unpin it."}
                                             </p>
                                         )}
 
-                                    {!vm.state.isChatOpen &&
-                                        !vm.state.isScribbleOpen &&
-                                        vm.state.featureFlags?.pinnedVocabulary &&
-                                        vm.state.pinnedTiles.length > 0 && (
-                                            <nav
-                                                className="pinned-vocabulary"
-                                                aria-label="Pinned core vocabulary"
-                                            >
-                                                <span className="text-xs font-semibold text-slate-600 mr-1">
-                                                    Pinned:
-                                                </span>
-                                                {vm.state.pinnedTiles.map((tile: Tile) => {
-                                                    const color = resolveBoardTileColor(
-                                                        tile,
-                                                        vm.state.boards,
-                                                        vm.state.tileAppearance.colorMode,
-                                                        vm.state.colorSystem,
-                                                    );
-
-                                                    return (
-                                                        <PinnedTile
-                                                            key={tile.id}
-                                                            tile={tile}
-                                                            color={color}
-                                                            onActivate={() =>
-                                                                isComposing
-                                                                    ? vm.chatDraft.actions.selectTile(tile)
-                                                                    : vm.sentence.actions.onTileActivate(tile)
-                                                            }
-                                                        />
-                                                    );
-                                                })}
-                                            </nav>
-                                        )}
+                                    {vm.state.isBoardRoute && <PinnedVocabulary isComposing={isComposing} />}
 
                                     {isComposing &&
                                         !vm.state.isChatOpen &&
@@ -749,13 +715,11 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                 ? "Parent-child chat."
                                                 : vm.state.isScribbleOpen
                                                   ? "Scribble handwriting practice."
-                                                  : vm.state.wheelEnabled
-                                                    ? "Communication board. Right-click or press Shift F10 for catalogs."
-                                                    : "Communication board."
+                                                  : "Communication board."
                                         }
+                                        aria-keyshortcuts={vm.state.canOpenWheel ? "Shift+F10" : undefined}
                                         tabIndex={0}
-                                        onContextMenu={vm.actions.onContextMenu}
-                                        onKeyDown={vm.actions.onKeyDown}
+                                        {...(vm.state.isBoardRoute ? vm.actions.boardContextMenu : {})}
                                     >
                                         {children}
                                     </main>
@@ -824,12 +788,16 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                 </div>
                             </div>
 
-                            {vm.state.wheelEnabled && vm.state.wheel && (
+                            {vm.state.wheel && (
                                 <CategoryWheel
                                     coords={vm.state.wheel}
                                     onClose={vm.actions.closeWheel}
                                     onManage={vm.actions.openCatalogs}
                                 />
+                            )}
+
+                            {vm.state.panel === "help" && (
+                                <BoardHelp onClose={() => vm.actions.setPanel(null)} />
                             )}
 
                             {vm.state.isGuardian &&

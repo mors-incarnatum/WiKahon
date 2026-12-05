@@ -26,7 +26,7 @@ export default function CatalogManager({ onClose }: { onClose: () => void }) {
         <Modal
             label="Catalogs and boards"
             onClose={onClose}
-            className="w-full max-w-2xl max-h-[90dvh] overflow-hidden rounded-3xl border border-[#DCEEFF] bg-white p-0 text-[#465365] shadow-2xl"
+            className="m-auto w-[calc(100%-2rem)] max-w-2xl max-h-[90dvh] overflow-hidden rounded-3xl border border-[#DCEEFF] bg-white p-0 text-[#465365] shadow-2xl"
         >
             <div className="flex items-center justify-between gap-3 border-b border-[#DCEEFF] bg-[#F2F8FF] px-6 py-4">
                 <div>

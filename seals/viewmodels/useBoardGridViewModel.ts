@@ -3,10 +3,13 @@
 import { useCallback, useContext, useMemo, useRef, useState, useEffect } from "react";
 import { useBoardSelector } from "@/store/BoardProvider";
 import { BoardPageMemoryContext } from "./boardPageMemory";
-import { cellKey, clampGrid, inBounds, type CellKey } from "@/lib/board";
+import { cellKey, clampGrid, inBounds, resolveBoardTileColor, type CellKey, type ColorKey } from "@/lib/board";
+import { getEffectivePinnedTileIds } from "@/lib/pinnedVocabulary";
+import { COLOR_KEYS } from "@/lib/boardSchemas";
+import { homeColorLabel } from "./homeColorGroups";
+import { useHomeLayoutPreference } from "./useHomeLayoutPreference";
 
 type ArrowKey = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
-const EMPTY_PINNED_IDS: string[] = [];
 
 interface BoardSize {
     width: number;
@@ -69,6 +72,8 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
         appearance,
         boards,
         pinnedTileIds,
+        pinEnabled,
+        colorSystem,
         assign,
         swap,
         hide,
@@ -84,7 +89,9 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
         tiles: s.tiles,
         appearance: s.tileAppearance,
         boards: s.boards,
-        pinnedTileIds: s.experimentalData?.pinnedTileIds ?? EMPTY_PINNED_IDS,
+        pinnedTileIds: s.experimentalData?.pinnedTileIds,
+        pinEnabled: Boolean(s.featureFlags?.pinnedVocabulary),
+        colorSystem: s.colorSystem ?? "custom",
         assign: s.assignSlot,
         swap: s.swapSlots,
         hide: s.setSlotHidden,
@@ -95,11 +102,18 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
 
     const pageMemory = useContext(BoardPageMemoryContext);
     const [page, setPage] = useState(0);
+    const [addingWords, setAddingWords] = useState(false);
+    const [pinStatus, setPinStatus] = useState("");
+    const [focusSaved, setFocusSaved] = useState<{ id: string; page?: number; cell?: CellKey } | null>(null);
+    const groupPreference = useHomeLayoutPreference(userId, profileId);
+    const grouped = boardId === "home" && groupPreference === "color" &&
+        !(colorSystem === "custom" && appearance.colorMode === "neutral");
     const [target, setTarget] = useState<CellKey | null>(null);
     const [targetPage, setTargetPage] = useState(0);
     const [editor, setEditor] = useState<"edit" | "replace" | null>(null);
     const [moving, setMoving] = useState<CellKey | null>(null);
     const [movingPage, setMovingPage] = useState(0);
+    const activeMoving = grouped ? null : moving;
 
     const [boardSize, setBoardSizeState] = useState<BoardSize>({
         width: 0,
@@ -166,6 +180,35 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
             cells: slots.slice(page * capacity, (page + 1) * capacity),
         }));
     }, [automatic, editing, savedPages, cols, configuredGrid.cols, configuredGrid.rows, rows, tiles]);
+    const groups = useMemo(() => {
+        if (!grouped) return [];
+        const byColor = new Map<ColorKey, typeof pages[number]["cells"]>();
+        const folders: typeof pages[number]["cells"] = [];
+        for (const [sourcePage, source] of (savedPages ?? []).entries()) {
+            for (const key of (Object.keys(source.cells) as CellKey[]).sort((a, b) => {
+                const [ar, ac] = a.split(":").map(Number);
+                const [br, bc] = b.split(":").map(Number);
+                return ar - br || ac - bc;
+            })) {
+                const placement = source.cells[key];
+                const tile = placement ? tiles[placement.tileId] : undefined;
+                if (!placement || placement.hidden || !tile || (!automatic && !inBounds(key, configuredGrid))) continue;
+                const cell = { key, sourcePage, placement, tile };
+                if (tile.kind === "folder") { folders.push(cell); continue; }
+                const color = resolveBoardTileColor(tile, boards, appearance.colorMode, colorSystem, boardId);
+                const cells = byColor.get(color) ?? [];
+                cells.push(cell);
+                byColor.set(color, cells);
+            }
+        }
+        return [
+            ...(folders.length ? [{ label: "Folders", cells: folders }] : []),
+            ...COLOR_KEYS.flatMap(color => {
+                const cells = byColor.get(color);
+                return cells ? [{ label: `${homeColorLabel(color)} words`, cells }] : [];
+            }),
+        ];
+    }, [grouped, savedPages, tiles, configuredGrid, boards, appearance.colorMode, colorSystem, boardId, automatic]);
     const pageCount = pages.length;
     const activePage = Math.min(page, pageCount - 1);
 
@@ -192,7 +235,7 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
     useEffect(() => {
         const container = scrollRef.current;
         const gridElement = container?.querySelector<HTMLElement>(".board-grid");
-        if (!automatic || !container || !gridElement) return;
+        if (!automatic || grouped || !container || !gridElement) return;
 
         const measure = () => {
             const styles = window.getComputedStyle(gridElement);
@@ -212,12 +255,26 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
             observer?.disconnect();
             window.removeEventListener("resize", measure);
         };
-    }, [automatic, appearance.gridGap, setBoardSize]);
+    }, [automatic, grouped, appearance.gridGap, setBoardSize]);
+
+    useEffect(() => {
+        if (!focusSaved || !grouped) return;
+        const frame = requestAnimationFrame(() => {
+            const items = Array.from(scrollRef.current?.querySelectorAll<HTMLElement>("[data-group-tile-id]") ?? []);
+            const item = items.find(el => el.dataset.groupTileId === focusSaved.id &&
+                (focusSaved.page === undefined || (el.dataset.sourcePage === String(focusSaved.page) && el.dataset.cell === focusSaved.cell)));
+            const button = item?.querySelector<HTMLButtonElement>(".aac-tile");
+            button?.scrollIntoView({ block: "nearest" });
+            button?.focus();
+            setFocusSaved(null);
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [focusSaved, grouped, groups]);
 
     const initializedMemoryKey = useRef<string | null>(null);
     useEffect(() => {
         const container = scrollRef.current;
-        if (!pageMemory || !container || !userId || (automatic && (!boardSize.width || !boardSize.height))) return;
+        if (grouped || !pageMemory || !container || !userId || (automatic && (!boardSize.width || !boardSize.height))) return;
         const key = JSON.stringify([userId, profileId, boardId]);
         if (initializedMemoryKey.current === key) return;
         const frame = requestAnimationFrame(() => {
@@ -231,7 +288,7 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
             }
         });
         return () => cancelAnimationFrame(frame);
-    }, [pageMemory, userId, profileId, boardId, automatic, boardSize.width, boardSize.height, pageCount]);
+    }, [pageMemory, userId, profileId, boardId, automatic, grouped, boardSize.width, boardSize.height, pageCount]);
 
     return {
         scrollRef,
@@ -240,6 +297,8 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
             boards,
             ...grid,
             automatic,
+            grouped, groupPreference, groups, addingWords, pinEnabled, pinStatus,
+            neutralGrouping: colorSystem === "custom" && appearance.colorMode === "neutral",
             appearance,
             pages,
             page: activePage,
@@ -247,11 +306,11 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
             target,
             targetPage,
             editor,
-            moving,
+            moving: activeMoving,
             movingPage,
             placement,
             targetTile,
-            isTargetPinned: Boolean(targetTile && pinnedTileIds.includes(targetTile.id)),
+            isTargetPinned: Boolean(targetTile && getEffectivePinnedTileIds(pinnedTileIds, tiles).includes(targetTile.id)),
             overflow: automatic ? 0
                 : board?.pages.reduce(
                     (n, p) => n + Object.keys(p.cells).filter(k => !inBounds(k, grid)).length,
@@ -259,6 +318,8 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
                 ) || 0,
         },
         actions: {
+            setAddingWords,
+            revealSaved: (id: string, page?: number, cell?: CellKey) => setFocusSaved({ id, page, cell }),
             open: (key: CellKey, pageIndex: number) => {
                 setTarget(key);
                 setTargetPage(pageIndex);
@@ -284,7 +345,8 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
             },
             togglePinTarget: () => {
                 if (targetTile) {
-                    togglePinnedTile(targetTile.id);
+                    const wasPinned = getEffectivePinnedTileIds(pinnedTileIds, tiles).includes(targetTile.id);
+                    if (togglePinnedTile(targetTile.id)) setPinStatus(`${targetTile.label} ${wasPinned ? "unpinned" : "pinned"}.`);
                 }
                 close();
             },
@@ -294,8 +356,8 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
                 close();
             },
             moveTo: (key: CellKey, pageIndex: number) => {
-                if (moving) {
-                    swap(boardId, movingPage, moving, key, pageIndex);
+                if (activeMoving) {
+                    swap(boardId, movingPage, activeMoving, key, pageIndex);
                 }
                 setMoving(null);
             },
@@ -315,6 +377,7 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
                 }
             },
             onScroll: (e: React.UIEvent<HTMLDivElement>) => {
+                if (grouped) return;
                 const { scrollTop, clientHeight } = e.currentTarget;
                 if (clientHeight > 0) {
                     const nextPage = Math.min(pageCount - 1, Math.round(scrollTop / clientHeight));
@@ -345,7 +408,8 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
                     const i = buttons.indexOf(target as HTMLButtonElement);
                     if (i < 0) return;
 
-                    const nextButton = findNextEnabledButton(buttons, i, grid.cols, e.key);
+                    const columns = grouped ? getComputedStyle(gridElement).gridTemplateColumns.split(" ").length : grid.cols;
+                    const nextButton = findNextEnabledButton(buttons, i, columns, e.key);
                     if (nextButton) {
                         e.preventDefault();
                         nextButton.focus();

@@ -330,6 +330,36 @@ export default function BoardSettings({
                         )}
                     </fieldset>
 
+                    <fieldset hidden={s.tab !== "layout"}>
+                        <legend>Home board view</legend>
+                        <div className="settings-section">
+                            <div className="filter-pills" role="group" aria-label="Home board view">
+                                <button
+                                    type="button"
+                                    aria-pressed={s.homeLayout === "saved"}
+                                    onClick={() => a.setHomeLayout("saved")}
+                                >
+                                    Saved grid
+                                </button>
+                                <button
+                                    type="button"
+                                    aria-pressed={s.homeLayout === "color"}
+                                    onClick={() => a.setHomeLayout("color")}
+                                >
+                                    Grouped by color
+                                </button>
+                            </div>
+                            {s.neutralGrouping && s.homeLayout === "color" ? (
+                                <p role="status">Neutral color mode always uses the saved grid.</p>
+                            ) : (
+                                <p>
+                                    Saved grid keeps learned tile positions fixed. Grouped by color
+                                    arranges visible Home tiles by color.
+                                </p>
+                            )}
+                        </div>
+                    </fieldset>
+
                     <fieldset hidden={s.tab !== "appearance"}>
                         <legend>Tile appearance</legend>
 

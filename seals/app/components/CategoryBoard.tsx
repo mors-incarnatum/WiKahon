@@ -24,12 +24,27 @@ export default function CategoryBoard({ categoryId }: { categoryId: string }) {
     return (
         <>
             <div className="catalog-toolbar">
-                <Link href="/board">← Home</Link>
+                <Link href="/board" className="catalog-back-link">
+                    <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="m15 18-6-6 6-6" />
+                    </svg>
+                    <span>Home</span>
+                </Link>
                 <h2>{s.board.name}</h2>
                 {edit.state.isGuardian && (
                     <>
-                        <button onClick={() => a.setPanel("add")}>+ Add words</button>
-                        <button onClick={() => a.setPanel("manage")}>Manage catalogs</button>
+                        <button type="button" onClick={() => a.setPanel("add")}>+ Add words</button>
+                        <button type="button" onClick={() => a.setPanel("manage")}>Manage catalogs</button>
                     </>
                 )}
             </div>

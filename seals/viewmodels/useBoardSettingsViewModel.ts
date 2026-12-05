@@ -3,6 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBoardSelector, useBoardStoreApi } from "@/store/BoardProvider";
 import { clampGrid, inBounds, type GridConfig, type ColorSystemId } from "@/lib/board";
+import {
+    useHomeLayoutPreference,
+    writeHomeLayoutPreference,
+    type HomeLayoutPreference,
+} from "./useHomeLayoutPreference";
 import { SpeechError, ttsService } from "@/services/tts/ttsService";
 import { exportProfilePackage, validateAndPrepareImport } from "@/services/storage/backupService";
 import { discardPreparedMedia, mediaRepository } from "@/services/storage/mediaRepository";
@@ -121,6 +126,7 @@ export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsT
         recoverLegacyProfile: s.recoverLegacyProfile,
     }));
 
+    const savedHomeLayout = useHomeLayoutPreference(currentUser?.id ?? "", activeProfileId);
     const [draftGeneration, setDraftGeneration] = useState(0);
     const draftKey = `${activeProfileId}:${colorSystem}:${draftGeneration}`;
     const [editorDrafts, setEditorDrafts] = useState(() => ({
@@ -130,6 +136,7 @@ export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsT
         draft: global,
         draftMode: globalMode,
         draftAppearance: appearance,
+        draftHomeLayout: savedHomeLayout,
         useGlobal: false,
         saved: false,
     }));
@@ -154,12 +161,13 @@ export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsT
             draft: editorDrafts.scope === "global" ? global : (targetBoard?.gridOverride ?? global),
             draftMode: editorDrafts.scope === "global" ? globalMode : (targetBoard?.layoutModeOverride ?? globalMode),
             draftAppearance: appearance,
+            draftHomeLayout: savedHomeLayout,
             useGlobal: false,
             saved: false,
         };
-    }, [appearance, boards, draftKey, editorDrafts, global, globalMode]);
+    }, [appearance, boards, draftKey, editorDrafts, global, globalMode, savedHomeLayout]);
 
-    const { scope, selected, draft, draftMode, draftAppearance, useGlobal, saved } = activeEditorDrafts;
+    const { scope, selected, draft, draftMode, draftAppearance, draftHomeLayout, useGlobal, saved } = activeEditorDrafts;
 
     const [tab, setTab] = useState<SettingsTab>(initialTab);
     const [colorDraft, setColorDraft] = useState({
@@ -401,6 +409,7 @@ export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsT
             draft: nextScope === "global" ? global : board?.gridOverride ?? global,
             draftMode: nextScope === "global" ? globalMode : board?.layoutModeOverride ?? globalMode,
             draftAppearance: appearance,
+            draftHomeLayout: activeEditorDrafts.draftHomeLayout,
             useGlobal: false,
             saved: false,
         });
@@ -480,6 +489,8 @@ export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsT
             draft,
             draftMode,
             appearance: draftAppearance,
+            homeLayout: draftHomeLayout,
+            neutralGrouping: colorSystem === "custom" && appearance.colorMode === "neutral",
             draftColorSystem: currentColorDraft.system,
             draftColorMode: currentColorDraft.mode,
             colorSaved: currentColorDraft.saved,
@@ -598,6 +609,13 @@ export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsT
                     saved: false,
                 });
             },
+            setHomeLayout: (value: HomeLayoutPreference) => {
+                setEditorDrafts({
+                    ...activeEditorDrafts,
+                    draftHomeLayout: value,
+                    saved: false,
+                });
+            },
             apply: () => {
                 applyBoardSettings(
                     draft,
@@ -606,6 +624,7 @@ export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsT
                     scope === "global" ? undefined : selected,
                     scope !== "global" && useGlobal,
                 );
+                writeHomeLayoutPreference(currentUser?.id ?? "", activeProfileId, draftHomeLayout);
                 setEditorDrafts({
                     ...activeEditorDrafts,
                     saved: true,
@@ -646,6 +665,7 @@ export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsT
             resetBoardData: () => {
                 const ok = resetBoardData();
                 if (ok) {
+                    writeHomeLayoutPreference(currentUser?.id ?? "", activeProfileId, "saved");
                     setDraftGeneration(g => g + 1);
                     setColorDraft({ profileId: activeProfileId, system: "custom", mode: "catalog", saved: false });
                     returnHomeIfCatalogClosed();

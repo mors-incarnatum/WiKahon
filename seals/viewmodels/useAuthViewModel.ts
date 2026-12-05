@@ -133,13 +133,14 @@ export function useAuthViewModel(initialMode: AuthMode = "login") {
 
         setIsSubmitting(true);
         try {
+            await authService.completePendingSignOut();
             const res = await loginServerAction(validation.data);
             if (!res.ok || !res.session) {
                 setError(res.error ?? "Invalid email/username or password.");
                 setFieldErrors(res.fieldErrors ?? {});
                 return;
             }
-            await authService.syncBrowserSession(res.tokens);
+            authService.clearPendingLogout();
             applyAuthSession(res.session);
             authService.broadcastSessionRefresh();
             setPasswordState("");
@@ -184,6 +185,7 @@ export function useAuthViewModel(initialMode: AuthMode = "login") {
 
         setIsSubmitting(true);
         try {
+            await authService.completePendingSignOut();
             const res = await signupServerAction({
                 ...validation.data,
                 role,
@@ -208,7 +210,7 @@ export function useAuthViewModel(initialMode: AuthMode = "login") {
                 setError(res.error ?? "Account created, but session could not be verified.");
                 return;
             }
-            await authService.syncBrowserSession(res.tokens);
+            authService.clearPendingLogout();
             applyAuthSession(res.session);
             authService.broadcastSessionRefresh();
             setPasswordState("");

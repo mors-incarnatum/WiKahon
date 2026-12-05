@@ -11,6 +11,7 @@ import {
     type LanguageTag,
 } from "@/lib/board";
 import { mediaRepository, validateAndProcessPhoto } from "@/services/storage/mediaRepository";
+import { homeColorLabel } from "./homeColorGroups";
 import { useSentenceContext } from "./useBoardShellViewModel";
 
 export interface TileEditorTarget {
@@ -19,7 +20,9 @@ export interface TileEditorTarget {
     cell?: CellKey;
     tile?: Tile;
     multi?: boolean;
+    showDestination?: boolean;
     onClose: () => void;
+    onSaved?: (id: string, page?: number, cell?: CellKey) => void;
 }
 
 export function useTileEditorViewModel(target: TileEditorTarget) {
@@ -98,16 +101,16 @@ export function useTileEditorViewModel(target: TileEditorTarget) {
     };
 
     const saveTile = (tile: Tile) => {
+        if (!upsert(tile)) return;
         if (tile.mediaId) {
             uncommittedMediaIds.current.delete(tile.mediaId);
         }
-        upsert(tile);
-        if (target.cell) {
-            assign(target.boardId, target.page ?? 0, target.cell, tile.id);
-        } else {
-            add(target.boardId, [tile.id]);
-        }
+        const saved = target.cell
+            ? assign(target.boardId, target.page ?? 0, target.cell, tile.id)
+            : add(target.boardId, [tile.id]);
+        if (!saved) return;
         target.onClose();
+        target.onSaved?.(tile.id, target.page, target.cell);
     };
 
     const words = Object.values(tiles).filter(
@@ -209,6 +212,12 @@ export function useTileEditorViewModel(target: TileEditorTarget) {
               ? Boolean(selectedExisting && selectedExisting.label.trim().length > 0)
               : Boolean(selectedFolder?.kind === "folder" && selectedFolder.targetBoardId);
 
+    const previewColor = resolveBoardTileColor(preview, boards, colorMode, colorSystem, target.boardId);
+    let previewDestination: string | null = null;
+    if (target.showDestination && canSave && !(target.multi && tab === "existing")) {
+        previewDestination = preview.kind === "folder" ? "Folders" : `${homeColorLabel(previewColor)} words`;
+    }
+
     return {
         state: {
             tab,
@@ -219,7 +228,9 @@ export function useTileEditorViewModel(target: TileEditorTarget) {
             customDraft,
             selectedExisting,
             selectedFolder,
-            previewColor: resolveBoardTileColor(preview, boards, colorMode, colorSystem, target.boardId),
+            previewColor,
+            previewDestination,
+            canChooseTileColor: !target.showDestination || (colorSystem === "custom" && colorMode === "catalog"),
             canCreateCatalog: colorSystem === "custom",
             folderName,
             words,
@@ -257,8 +268,9 @@ export function useTileEditorViewModel(target: TileEditorTarget) {
             },
             saveExisting: () => {
                 if (target.multi) {
-                    add(target.boardId, picked);
+                    const added = add(target.boardId, picked);
                     target.onClose();
+                    if (added && picked[0]) target.onSaved?.(picked[0]);
                 } else if (selectedExisting && selectedExisting.label.trim()) {
                     saveTile(selectedExisting);
                 }

@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import type { AuthSession } from "@/models/auth";
 import type { BoardSupabaseClient } from "./client";
 import type { Database } from "./database.types";
+import { AUTH_COOKIE_NAME, sessionCookieOptions } from "./authCookie";
 import { mapSupabaseUserToSession, type UserAccountProfileRow } from "./sessionMapper";
 
 const RECOVERY_COOKIE_NAME = "wikahon-password-recovery";
@@ -36,7 +37,7 @@ export async function createSupabaseServerClient(mode?: "recovery"): Promise<Boa
             name: RECOVERY_COOKIE_NAME,
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
-        } : undefined,
+        } : { name: AUTH_COOKIE_NAME, secure: process.env.NODE_ENV === "production" },
         cookies: {
             getAll() {
                 return cookieStore.getAll();
@@ -44,9 +45,10 @@ export async function createSupabaseServerClient(mode?: "recovery"): Promise<Boa
             setAll(cookiesToSet) {
                 try {
                     for (const { name, value, options } of cookiesToSet) {
-                        cookieStore.set(name, value, mode === "recovery" && options.maxAge !== 0
-                            ? { ...options, maxAge: RECOVERY_COOKIE_MAX_AGE }
-                            : options);
+                        const cookieOptions = mode === "recovery"
+                            ? options.maxAge !== 0 ? { ...options, maxAge: RECOVERY_COOKIE_MAX_AGE } : options
+                            : sessionCookieOptions(options);
+                        cookieStore.set(name, value, cookieOptions);
                     }
                 } catch {
                     // Server Components cannot mutate cookies during render; proxy.ts handles refresh.

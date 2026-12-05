@@ -1,6 +1,7 @@
-import { createBrowserClient } from "@supabase/ssr";
+import { createBrowserClient, parseCookieHeader, serializeCookieHeader } from "@supabase/ssr";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
+import { AUTH_COOKIE_NAME, sessionCookieOptions } from "./authCookie";
 
 export type BoardSupabaseClient = SupabaseClient<Database>;
 
@@ -16,6 +17,19 @@ export function getSupabaseBrowserClient(): BoardSupabaseClient | null {
         return createClient<Database>(url, key);
     }
 
-    browserClient ??= createBrowserClient<Database>(url, key);
+    browserClient ??= createBrowserClient<Database>(url, key, {
+        cookieOptions: { name: AUTH_COOKIE_NAME, secure: process.env.NODE_ENV === "production" },
+        auth: { detectSessionInUrl: false },
+        cookies: {
+            getAll() {
+                return parseCookieHeader(document.cookie);
+            },
+            setAll(cookiesToSet) {
+                for (const { name, value, options } of cookiesToSet) {
+                    document.cookie = serializeCookieHeader(name, value, sessionCookieOptions(options));
+                }
+            },
+        },
+    });
     return browserClient;
 }
