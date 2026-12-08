@@ -79,7 +79,7 @@ export function useTileInteractionViewModel(
             cancel();
             held.current = false;
             start.current = { x: e.clientX, y: e.clientY };
-            if (!isSelectingForChat && config.longPressToEdit && edit.state.isGuardian) {
+            if (e.pointerType !== "touch" && !isSelectingForChat && config.longPressToEdit && edit.state.isGuardian) {
                 timer.current = setTimeout(() => {
                     held.current = true;
                     if (edit.state.isEditMode) {

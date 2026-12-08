@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useBoardSelector, useBoardStoreApi } from "@/store/BoardProvider";
 import { clampGrid, inBounds, type GridConfig, type ColorSystemId } from "@/lib/board";
@@ -40,13 +40,33 @@ export interface OfflineReadiness {
     mediaCount: number;
 }
 
+type OfflineSpeechStatus = "unchecked" | "disconnect" | "confirm" | "connectionChanged" | "cancelled" | "unavailable";
+
 export interface LastCreatedChildInfo {
     name: string;
     username: string;
     profileName: string | null;
 }
 
+function subscribeToConnection(callback: () => void) {
+    window.addEventListener("online", callback);
+    window.addEventListener("offline", callback);
+    return () => {
+        window.removeEventListener("online", callback);
+        window.removeEventListener("offline", callback);
+    };
+}
+
+function getConnectionSnapshot() {
+    return navigator.onLine;
+}
+
+function getServerConnectionSnapshot() {
+    return null;
+}
+
 export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsTab = "colorSystem") {
+    const isOnline = useSyncExternalStore(subscribeToConnection, getConnectionSnapshot, getServerConnectionSnapshot);
     const store = useBoardStoreApi();
     const router = useRouter();
     const {
@@ -180,7 +200,7 @@ export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsT
         : { profileId: activeProfileId, system: colorSystem, mode: appearance.colorMode, saved: false };
 
     const [speechPreviewError, setSpeechPreviewError] = useState("");
-    const [offlineSpeechStatus, setOfflineSpeechStatus] = useState("");
+    const [offlineSpeechStatus, setOfflineSpeechStatus] = useState<OfflineSpeechStatus>("unchecked");
     const [offlineSpeechChecking, setOfflineSpeechChecking] = useState(false);
 
     const [newProfileName, setNewProfileName] = useState("");
@@ -548,6 +568,7 @@ export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsT
             backupStatus,
             offlineReadiness,
             offlineReadinessChecked: checkedOfflineProfileId === activeProfileId,
+            isOnline,
             offlineSpeechStatus,
             offlineSpeechChecking,
             offlineDesignatedProfiles,
@@ -674,20 +695,20 @@ export function useBoardSettingsViewModel(boardId: string, initialTab: SettingsT
             setSpeech,
             checkOfflineSpeech: async () => {
                 if (navigator.onLine !== false) {
-                    setOfflineSpeechStatus("Disconnect this device from the internet, then preview offline speech.");
+                    setOfflineSpeechStatus("disconnect");
                     return;
                 }
                 setOfflineSpeechChecking(true);
-                setOfflineSpeechStatus("");
+                setOfflineSpeechStatus("unchecked");
                 try {
                     await ttsService.speak({ text: "Kumusta, gusto ko ng tubig", rate: speech.rate ?? 1, volume: speech.volume });
                     setOfflineSpeechStatus(navigator.onLine === false
-                        ? "Speech preview completed while this device was offline. Confirm you heard it."
-                        : "The connection changed during the preview. Disconnect and try again.");
+                        ? "confirm"
+                        : "connectionChanged");
                 } catch (error) {
                     setOfflineSpeechStatus(error instanceof SpeechError && error.kind === "cancelled"
-                        ? "Speech preview was cancelled. Try again while offline."
-                        : "Offline speech could not be played. Check your device voice settings and try again.");
+                        ? "cancelled"
+                        : "unavailable");
                 } finally {
                     setOfflineSpeechChecking(false);
                 }

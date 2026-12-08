@@ -8,6 +8,7 @@ import { getEffectivePinnedTileIds } from "@/lib/pinnedVocabulary";
 import { COLOR_KEYS } from "@/lib/boardSchemas";
 import { homeColorLabel } from "./homeColorGroups";
 import { useHomeLayoutPreference } from "./useHomeLayoutPreference";
+import { useInterfaceLanguageViewModel } from "./useInterfaceLanguageViewModel";
 
 type ArrowKey = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
 
@@ -62,6 +63,7 @@ function findNextEnabledButton(
 }
 
 export function useBoardGridViewModel(boardId: string, editing: boolean) {
+    const { text } = useInterfaceLanguageViewModel();
     const {
         board,
         userId,
@@ -346,7 +348,7 @@ export function useBoardGridViewModel(boardId: string, editing: boolean) {
             togglePinTarget: () => {
                 if (targetTile) {
                     const wasPinned = getEffectivePinnedTileIds(pinnedTileIds, tiles).includes(targetTile.id);
-                    if (togglePinnedTile(targetTile.id)) setPinStatus(`${targetTile.label} ${wasPinned ? "unpinned" : "pinned"}.`);
+                    if (togglePinnedTile(targetTile.id)) setPinStatus(wasPinned ? text(`${targetTile.label} unpinned.`, `Naalis sa naka-pin ang ${targetTile.label}.`) : text(`${targetTile.label} pinned.`, `Naka-pin ang ${targetTile.label}.`));
                 }
                 close();
             },

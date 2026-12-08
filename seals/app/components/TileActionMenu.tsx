@@ -1,4 +1,5 @@
 "use client";
+import { useInterfaceLanguageViewModel } from "@/viewmodels/useInterfaceLanguageViewModel";
 import Modal from "./Modal";
 
 export default function TileActionMenu({
@@ -26,21 +27,22 @@ export default function TileActionMenu({
     onTogglePin?: () => void;
     onRemove: () => void;
 }) {
+    const { text } = useInterfaceLanguageViewModel();
     return (
-        <Modal label={`Actions for ${label}`} onClose={onClose} className="editor-modal small-modal">
+        <Modal label={text(`Actions for ${label}`, `Mga aksyon para sa ${label}`)} onClose={onClose} className="editor-modal small-modal">
             <h2>{label}</h2>
             <div className="action-list">
-                <button type="button" onClick={onEdit}>Edit Tile</button>
-                <button type="button" onClick={onReplace}>Replace</button>
-                {onMove && <button type="button" onClick={onMove}>Move / Swap</button>}
-                <button type="button" onClick={onHide}>{hidden ? "Unhide" : "Hide"}</button>
+                <button type="button" onClick={onEdit}>{text("Edit Tile", "I-edit ang Tile")}</button>
+                <button type="button" onClick={onReplace}>{text("Replace", "Palitan")}</button>
+                {onMove && <button type="button" onClick={onMove}>{text("Move / Swap", "Ilipat / Ipagpalit")}</button>}
+                <button type="button" onClick={onHide}>{hidden ? text("Unhide", "Ipakita") : text("Hide", "Itago")}</button>
                 {canPin && onTogglePin && (
-                    <button type="button" onClick={onTogglePin}>{pinned ? "Unpin word" : "Pin word"}</button>
+                    <button type="button" onClick={onTogglePin}>{pinned ? text("Unpin word", "Alisin sa mga naka-pin") : text("Pin word", "I-pin ang salita")}</button>
                 )}
                 <button type="button" className="danger" onClick={onRemove}>
-                    Remove from board
+                    {text("Remove from board", "Alisin sa board")}
                 </button>
-                <button type="button" onClick={onClose}>Cancel</button>
+                <button type="button" onClick={onClose}>{text("Cancel", "Kanselahin")}</button>
             </div>
         </Modal>
     );

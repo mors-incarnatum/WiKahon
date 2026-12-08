@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceLanguageViewModel } from "@/viewmodels/useInterfaceLanguageViewModel";
+import { getCatalogDisplayName, getFolderDisplayLabel } from "@/lib/catalogDisplayNames";
 import {
     ICONS,
     WORD_COLORS,
@@ -25,6 +27,7 @@ function WordGalleryItem({
     disabled?: boolean;
     onSelect: () => void;
 }) {
+    const { text } = useInterfaceLanguageViewModel();
     const { src } = useMediaUrl(tile.iconName, tile.mediaId);
     return (
         <button
@@ -41,25 +44,26 @@ function WordGalleryItem({
                 <img src={src} alt="" />
             ) : null}
             <span>{tile.label}</span>
-            {disabled && <span className="text-[10px] opacity-75">On board</span>}
+            {disabled && <span className="text-[10px] opacity-75">{text("On board", "Nasa board")}</span>}
         </button>
     );
 }
 
 export default function TileEditor(props: TileEditorTarget) {
+    const { language, text } = useInterfaceLanguageViewModel();
     const { state: s, actions: a } = useTileEditorViewModel(props);
     const tabs = props.multi ? ["existing", "custom"] : ["existing", "custom", "folder"];
     return (
-        <Modal label="Tile editor" onClose={props.onClose} className="editor-modal">
+        <Modal label={text("Tile editor", "Editor ng tile")} onClose={props.onClose} className="editor-modal">
             <div className="modal-heading">
-                <h2>{props.multi ? "Add words to catalog" : "Customize tile"}</h2>
-                <button type="button" onClick={props.onClose} aria-label="Close tile editor">
+                <h2>{props.multi ? text("Add words to catalog", "Magdagdag ng mga salita sa catalog") : text("Customize tile", "I-customize ang tile")}</h2>
+                <button type="button" onClick={props.onClose} aria-label={text("Close tile editor", "Isara ang editor ng tile")}>
                     ✕
                 </button>
             </div>
             <div className="editor-columns">
                 <div>
-                    <div className="tab-row" role="tablist" aria-label="Tile type">
+                    <div className="tab-row" role="tablist" aria-label={text("Tile type", "Uri ng tile")}>
                         {tabs.map(tab => (
                             <button
                                 key={tab}
@@ -68,7 +72,7 @@ export default function TileEditor(props: TileEditorTarget) {
                                 aria-selected={s.tab === tab}
                                 onClick={() => a.setTab(tab)}
                             >
-                                {tab === "existing" ? "Existing words" : tab === "custom" ? "Create / Edit word" : "Folder"}
+                                {tab === "existing" ? text("Existing words", "Mga salita") : tab === "custom" ? text("Create / Edit word", "Gumawa / Mag-edit ng salita") : text("Folder", "Folder")}
                             </button>
                         ))}
                     </div>
@@ -76,12 +80,12 @@ export default function TileEditor(props: TileEditorTarget) {
                     {s.tab === "existing" && (
                         <>
                             <label>
-                                Search words
+                                {text("Search words", "Maghanap ng salita")}
                                 <input value={s.query} onChange={e => a.setQuery(e.target.value)} />
                             </label>
                             <div className="filter-pills">
                                 <button type="button" aria-pressed={s.filter === "all"} onClick={() => a.setFilter("all")}>
-                                    All words
+                                    {text("All words", "Lahat ng salita")}
                                 </button>
                                 {s.catalogs.map(b => (
                                     <button
@@ -90,7 +94,7 @@ export default function TileEditor(props: TileEditorTarget) {
                                         aria-pressed={s.filter === b.id}
                                         onClick={() => a.setFilter(b.id)}
                                     >
-                                        {b.shortName}
+                                        {getCatalogDisplayName(b, language, "shortName")}
                                     </button>
                                 ))}
                             </div>
@@ -105,14 +109,14 @@ export default function TileEditor(props: TileEditorTarget) {
                                     />
                                 ))}
                             </div>
-                            {s.words.length === 0 && <p>No matching words.</p>}
+                            {s.words.length === 0 && <p>{text("No matching words.", "Walang katugmang salita.")}</p>}
                             <button
                                 type="button"
                                 className="primary"
                                 disabled={props.multi ? !s.picked.length : !s.canSave}
                                 onClick={a.saveExisting}
                             >
-                                {props.multi ? `Add ${s.picked.length} selected words` : "Use selected word"}
+                                {props.multi ? text(`Add ${s.picked.length} selected words`, `Idagdag ang ${s.picked.length} napiling salita`) : text("Use selected word", "Gamitin ang napiling salita")}
                             </button>
                         </>
                     )}
@@ -121,24 +125,24 @@ export default function TileEditor(props: TileEditorTarget) {
                         <>
                             {s.isEditingWord && s.usageCount > 1 && (
                                 <p className="edit-notice" role="status">
-                                    Used in {s.usageCount} board slots. Saving updates all placements, or save as a new copy.
+                                    {text(`Used in ${s.usageCount} board slots. Saving updates all placements, or save as a new copy.`, `Ginagamit sa ${s.usageCount} puwesto sa board. Maa-update ang lahat kapag nag-save, o i-save bilang bagong kopya.`)}
                                 </p>
                             )}
                             <label>
-                                Label
+                                {text("Label", "Pangalan")}
                                 <input value={s.customDraft.label} onChange={e => a.patch({ label: e.target.value })} />
                             </label>
                             <label>
-                                Spoken text (optional)
+                                {text("Spoken text (optional)", "Sasabihin (opsyonal)")}
                                 <input
                                     value={s.customDraft.spokenText ?? ""}
                                     onChange={e => a.patch({ spokenText: e.target.value })}
-                                    placeholder="Defaults to the label"
+                                    placeholder={text("Defaults to the label", "Pangalan ang gagamitin kung walang inilagay")}
                                 />
                             </label>
                             <div className="field-row">
                                 <label>
-                                    Language
+                                    {text("Language", "Wika")}
                                     <select
                                         value={s.customDraft.language ?? "fil"}
                                         onChange={e => a.setLanguage(e.target.value as LanguageTag)}
@@ -154,32 +158,32 @@ export default function TileEditor(props: TileEditorTarget) {
                                         checked={Boolean(s.customDraft.isQuickPhrase)}
                                         onChange={e => a.patch({ isQuickPhrase: e.target.checked })}
                                     />{" "}
-                                    Quick phrase
+                                    {text("Quick phrase", "Mabilis na parirala")}
                                 </label>
                             </div>
                             <label>
-                                Catalog
+                                {text("Catalog", "Catalog")}
                                 <select value={s.customDraft.categoryId} onChange={e => a.patch({ categoryId: e.target.value })}>
-                                    {s.customDraft.categoryId === "home" && <option value="home">Home</option>}
+                                    {s.customDraft.categoryId === "home" && <option value="home">{text("Home", "Tahanan")}</option>}
                                     {!s.catalogs.some(b => b.id === s.customDraft.categoryId) &&
                                         s.customDraft.categoryId !== "home" && (
                                             <option value={s.customDraft.categoryId}>{s.customDraft.categoryId}</option>
                                         )}
                                     {s.catalogs.map(b => (
                                         <option key={b.id} value={b.id}>
-                                            {b.name}
+                                            {getCatalogDisplayName(b, language)}
                                         </option>
                                     ))}
                                 </select>
                             </label>
                             <label>
-                                Color
+                                {text("Color", "Kulay")}
                                 <select
                                     value={s.customDraft.colorKey ?? ""}
                                     disabled={!s.canChooseTileColor}
                                     onChange={e => a.patch({ colorKey: (e.target.value || undefined) as ColorKey | undefined })}
                                 >
-                                    <option value="">Use catalog color</option>
+                                    <option value="">{text("Use catalog color", "Gamitin ang kulay ng catalog")}</option>
                                     {Object.keys(palette).map(c => (
                                         <option key={c} value={c}>
                                             {c}
@@ -187,9 +191,9 @@ export default function TileEditor(props: TileEditorTarget) {
                                     ))}
                                 </select>
                             </label>
-                            {!s.canChooseTileColor && <p>The current color key sets this word’s color.</p>}
+                            {!s.canChooseTileColor && <p>{text("The current color key sets this word’s color.", "Ang kasalukuyang color key ang nagtatakda ng kulay ng salitang ito.")}</p>}
                             <label>
-                                Word class (modified palette)
+                                {text("Word class (modified palette)", "Uri ng salita (binagong palette)")}
                                 <select
                                     value={s.customDraft.wordClass ?? "other"}
                                     onChange={e => a.setWordClass(e.target.value as WordClass)}
@@ -203,12 +207,12 @@ export default function TileEditor(props: TileEditorTarget) {
                             </label>
 
                             <fieldset>
-                                <legend>Upload familiar photo (JPEG, PNG, WebP up to 10 MB)</legend>
+                                <legend>{text("Upload familiar photo (JPEG, PNG, WebP up to 10 MB)", "Mag-upload ng pamilyar na larawan (JPEG, PNG, WebP hanggang 10 MB)")}</legend>
                                 <div className="field-row">
                                     <input
                                         type="file"
                                         accept="image/jpeg,image/png,image/webp"
-                                        aria-label="Upload tile photo"
+                                        aria-label={text("Upload tile photo", "Mag-upload ng larawan ng tile")}
                                         onChange={e => {
                                             const file = e.target.files?.[0];
                                             e.currentTarget.value = "";
@@ -221,34 +225,34 @@ export default function TileEditor(props: TileEditorTarget) {
                                             checked={s.cropSquare}
                                             onChange={e => a.setCropSquare(e.target.checked)}
                                         />{" "}
-                                        Crop square
+                                        {text("Crop square", "Gawing parisukat")}
                                     </label>
                                     {s.customDraft.mediaId && (
                                         <button type="button" onClick={a.removePhoto}>
-                                            Remove photo
+                                            {text("Remove photo", "Alisin ang larawan")}
                                         </button>
                                     )}
                                 </div>
-                                {s.uploadingPhoto && <p role="status">Processing photo…</p>}
+                                {s.uploadingPhoto && <p role="status">{text("Processing photo…", "Pinoproseso ang larawan…")}</p>}
                                 {s.photoError && <p role="alert">{s.photoError}</p>}
                             </fieldset>
 
                             <fieldset>
-                                <legend>Choose a symbol</legend>
+                                <legend>{text("Choose a symbol", "Pumili ng simbolo")}</legend>
                                 <div className="icon-gallery">
                                     <button
                                         type="button"
                                         aria-pressed={s.customDraft.iconName === null && !s.customDraft.mediaId}
                                         onClick={() => a.patch({ iconName: null })}
                                     >
-                                        Text only
+                                        {text("Text only", "Teksto lamang")}
                                     </button>
                                     <button
                                         type="button"
                                         aria-pressed={isSpeechIcon(s.customDraft.iconName)}
                                         onClick={() => a.patch({ iconName: "speech" })}
                                     >
-                                        💬 Speech
+                                        {text("💬 Speech", "💬 Pagsasalita")}
                                     </button>
                                     {ICONS.map(icon => (
                                         <button
@@ -266,11 +270,11 @@ export default function TileEditor(props: TileEditorTarget) {
                             </fieldset>
                             <div className="field-row">
                                 <button type="button" className="primary" disabled={!s.canSave} onClick={a.saveCustom}>
-                                    Save word
+                                    {text("Save word", "I-save ang salita")}
                                 </button>
                                 {s.isEditingWord && (
                                     <button type="button" disabled={!s.canSave} onClick={a.saveCustomAsCopy}>
-                                        Save as new word
+                                        {text("Save as new word", "I-save bilang bagong salita")}
                                     </button>
                                 )}
                                 {s.isEditingWord && !s.confirmDeleteWord && (
@@ -279,22 +283,22 @@ export default function TileEditor(props: TileEditorTarget) {
                                         className="danger"
                                         onClick={() => a.setConfirmDeleteWord(true)}
                                     >
-                                        Delete word
+                                        {text("Delete word", "Burahin ang salita")}
                                     </button>
                                 )}
                             </div>
                             {s.isEditingWord && s.confirmDeleteWord && (
                                 <div className="edit-notice" role="alert">
                                     <p>
-                                        Delete &ldquo;{s.customDraft.label}&rdquo; permanently from your word library
-                                        {s.usageCount > 0 ? ` (${s.usageCount} board ${s.usageCount === 1 ? "slot" : "slots"})` : ""}?
+                                        {text(`Delete “${s.customDraft.label}” permanently from your word library`, `Permanenteng burahin ang “${s.customDraft.label}” sa iyong library`)}
+                                        {s.usageCount > 0 ? text(` (${s.usageCount} board ${s.usageCount === 1 ? "slot" : "slots"})`, ` (${s.usageCount} puwesto sa board)`) : ""}?
                                     </p>
                                     <div className="field-row">
                                         <button type="button" className="danger" onClick={a.deleteWord}>
-                                            Confirm delete
+                                            {text("Confirm delete", "Kumpirmahin ang pagbura")}
                                         </button>
                                         <button type="button" onClick={() => a.setConfirmDeleteWord(false)}>
-                                            Cancel
+                                            {text("Cancel", "Kanselahin")}
                                         </button>
                                     </div>
                                 </div>
@@ -304,7 +308,7 @@ export default function TileEditor(props: TileEditorTarget) {
 
                     {s.tab === "folder" && !props.multi && (
                         <>
-                            <p>Open a catalog without clearing the sentence.</p>
+                            <p>{text("Open a catalog without clearing the sentence.", "Magbukas ng catalog nang hindi binubura ang pangungusap.")}</p>
                             <div className="filter-pills">
                                 {s.catalogs.map(b => (
                                     <button
@@ -313,18 +317,18 @@ export default function TileEditor(props: TileEditorTarget) {
                                         aria-pressed={s.selectedFolder?.targetBoardId === b.id}
                                         onClick={() => a.chooseFolder(b.id)}
                                     >
-                                        ▰ {b.name}
+                                        ▰ {getCatalogDisplayName(b, language)}
                                     </button>
                                 ))}
                             </div>
                             {s.canCreateCatalog && (
                                 <>
                                     <label>
-                                        New catalog name
+                                        {text("New catalog name", "Pangalan ng bagong catalog")}
                                         <input value={s.folderName} onChange={e => a.setFolderName(e.target.value)} />
                                     </label>
                                     <button type="button" disabled={!s.folderName.trim()} onClick={a.createFolder}>
-                                        Create catalog
+                                        {text("Create catalog", "Gumawa ng catalog")}
                                     </button>
                                 </>
                             )}
@@ -334,27 +338,28 @@ export default function TileEditor(props: TileEditorTarget) {
                                 disabled={!s.canSave}
                                 onClick={a.saveFolder}
                             >
-                                Place folder
+                                {text("Place folder", "Ilagay ang folder")}
                             </button>
                         </>
                     )}
                 </div>
                 <aside className="preview-panel">
-                    <h3>Live tile preview</h3>
+                    <h3>{text("Live tile preview", "Preview ng tile")}</h3>
                     <div className="tile-preview">
                         <TileVisual
                             tile={s.preview}
                             color={s.previewColor}
+                            displayLabel={getFolderDisplayLabel(s.preview, s.catalogs.find(b => b.id === s.preview.targetBoardId), language)}
                         />
                     </div>
-                    {s.previewDestination && <p>Destination: {s.previewDestination}</p>}
-                    <p>{s.preview.spokenText || s.preview.label || "Choose a word or create your own."}</p>
+                    {s.previewDestination && <p>{text("Destination", "Pupuntahan")}: {s.previewDestination}</p>}
+                    <p>{s.preview.spokenText || getFolderDisplayLabel(s.preview, s.catalogs.find(b => b.id === s.preview.targetBoardId), language) || text("Choose a word or create your own.", "Pumili o gumawa ng salita.")}</p>
                     <button
                         type="button"
                         disabled={!s.canSave || s.preview.kind === "folder"}
                         onClick={a.testSpeak}
                     >
-                        🔊 Test speak
+                        {text("🔊 Test speak", "🔊 Subukan ang pagsasalita")}
                     </button>
                 </aside>
             </div>

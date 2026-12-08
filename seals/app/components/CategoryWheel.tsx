@@ -4,6 +4,8 @@ import { useCategoryWheelViewModel } from "@/viewmodels/useCategoryWheelViewMode
 import { useEditContext } from "@/viewmodels/useEditModeViewModel";
 import { palette } from "@/app/theme";
 import Modal from "./Modal";
+import { useInterfaceLanguageViewModel } from "@/viewmodels/useInterfaceLanguageViewModel";
+import { getCatalogDisplayName } from "@/lib/catalogDisplayNames";
 
 export default function CategoryWheel({
     coords,
@@ -19,10 +21,11 @@ export default function CategoryWheel({
 }) {
     const { state: s, actions: a } = useCategoryWheelViewModel(onClose);
     const edit = useEditContext();
+    const { language, text } = useInterfaceLanguageViewModel();
 
     return (
         <Modal
-            label="Choose catalog"
+            label={text("Choose catalog", "Pumili ng katalogo")}
             onClose={onClose}
             className="category-wheel border-0 p-0 bg-transparent overflow-visible"
             style={{
@@ -35,25 +38,25 @@ export default function CategoryWheel({
         >
             {s.more ? (
                 <div className="editor-modal">
-                    <h2>All catalogs</h2>
+                    <h2>{text("All catalogs", "Lahat ng katalogo")}</h2>
                     {s.catalogs.map(b => (
                         <button key={b.id} onClick={() => a.choose(b.id)}>
-                            {b.name}
+                            {getCatalogDisplayName(b, language)}
                         </button>
                     ))}
-                    {edit.state.isGuardian && <button onClick={onManage}>Manage catalogs</button>}
-                    <button onClick={onClose}>Close</button>
+                    {edit.state.isGuardian && <button onClick={onManage}>{text("Manage catalogs", "Pamahalaan ang mga katalogo")}</button>}
+                    <button onClick={onClose}>{text("Close", "Isara")}</button>
                 </div>
             ) : (
                 <>
-                    <svg viewBox="0 0 300 300" aria-label="Catalog wheel">
+                    <svg viewBox="0 0 300 300" aria-label={text("Catalog wheel", "Gulong ng mga katalogo")}>
                         <circle cx="150" cy="150" r="147" fill="white" />
                         {s.sectors.map((sector, i) => (
                             <g
                                 key={sector.id}
                                 role="button"
                                 tabIndex={0}
-                                aria-label={sector.board ? `Open ${sector.board.name}` : "More catalogs"}
+                                aria-label={sector.board ? text(`Open ${getCatalogDisplayName(sector.board, language)}`, `Buksan ang ${getCatalogDisplayName(sector.board, language)}`) : text("More catalogs", "Iba pang katalogo")}
                                 className="wheel-sector"
                                 onClick={() => a.choose(sector.id)}
                                 onKeyDown={e => a.onKeyDown(e, i)}
@@ -72,7 +75,7 @@ export default function CategoryWheel({
                                     fontSize="11"
                                     fill={palette[sector.board?.colorKey ?? "slate"].text}
                                 >
-                                    {sector.board?.shortName || "More…"}
+                                    {sector.board && getCatalogDisplayName(sector.board, language, "shortName") || text("More…", "Iba pa…")}
                                 </text>
                             </g>
                         ))}
@@ -82,13 +85,13 @@ export default function CategoryWheel({
                             className="wheel-center absolute inset-0 m-auto h-[36%] w-[36%] rounded-full bg-white text-sm font-bold"
                             onClick={onManage}
                         >
-                            + Catalog
+                            {text("+ Catalog", "+ Katalogo")}
                         </button>
                     )}
                     <button
                         className="wheel-close"
                         onClick={onClose}
-                        aria-label="Close catalog wheel"
+                        aria-label={text("Close catalog wheel", "Isara ang gulong ng mga katalogo")}
                     >
                         ✕
                     </button>

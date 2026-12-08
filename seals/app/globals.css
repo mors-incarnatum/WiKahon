@@ -276,6 +276,10 @@ button[aria-selected="true"] {
   min-height: 0;
   gap: 8px;
 }
+.board-main[data-wheel-enabled] {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
 .board-grid {
     display: grid;
     flex: 1;

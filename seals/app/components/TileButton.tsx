@@ -7,17 +7,22 @@ import type { BoardData } from "@/models/boardData";
 import { ChatDraftContext } from "@/viewmodels/useChatDraftViewModel";
 import { useTileInteractionViewModel } from "@/viewmodels/useTileInteractionViewModel";
 import { useMediaUrl } from "@/viewmodels/useMediaUrl";
+import { useInterfaceLanguageViewModel } from "@/viewmodels/useInterfaceLanguageViewModel";
+import { getFolderDisplayLabel } from "@/lib/catalogDisplayNames";
 
 export function TileVisual({
     tile,
     color = "slate",
     appearance,
+    displayLabel,
 }: {
     tile: Tile;
     color?: ColorKey;
     appearance?: BoardData["tileAppearance"];
+    displayLabel?: string;
 }) {
     const { src, missingMedia } = useMediaUrl(tile.iconName, tile.mediaId);
+    const { text } = useInterfaceLanguageViewModel();
     const p = palette[color] ?? palette.slate;
     return (
         <span
@@ -38,8 +43,8 @@ export function TileVisual({
             )}
             {appearance?.showIcons !== false && src && <img src={src} alt="" draggable={false} />}
             <span className={`tile-label font-aac ${!src || appearance?.showIcons === false ? "text-only" : ""}`}>
-                {tile.label}
-                {missingMedia && <span className="sr-only"> (photo unavailable)</span>}
+                {displayLabel ?? tile.label}
+                {missingMedia && <span className="sr-only">{text(" (photo unavailable)", " (hindi makita ang larawan)")}</span>}
             </span>
         </span>
     );
@@ -70,6 +75,7 @@ export default function TileButton({
 }) {
     const { colorSystem, allBoards, ...events } = useTileInteractionViewModel(tile, hidden, onEdit, onMove, boardId);
     const chatDraft = useContext(ChatDraftContext);
+    const { language, text } = useInterfaceLanguageViewModel();
     const isSelectingForChat = Boolean(chatDraft?.state.isComposing);
     const selectedCount =
         isSelectingForChat && tile && tile.kind === "word" && !hidden
@@ -84,6 +90,8 @@ export default function TileButton({
 
     const effectiveEditing = editing && !isSelectingForChat;
     const isInactiveSlot = !effectiveEditing && (!tile || hidden);
+    let displayLabel = "";
+    if (tile) displayLabel = getFolderDisplayLabel(tile, allBoards[tile.targetBoardId ?? ""], language);
 
     return (
         <button
@@ -94,18 +102,18 @@ export default function TileButton({
             aria-pressed={isSelectingForChat && tile?.kind === "word" && !hidden ? isChatSelected : undefined}
             aria-label={
                 hidden && !effectiveEditing
-                    ? "Empty slot"
+                    ? text("Empty slot", "Bakanteng puwesto")
                     : tile
-                      ? `${tile.kind === "folder" ? "Open folder: " : ""}${tile.label}${hidden ? " (hidden)" : ""}${isChatSelected ? `, selected (${selectedCount})` : ""}${effectiveEditing ? ", edit tile" : ""}`
+                      ? `${tile.kind === "folder" ? text("Open folder: ", "Buksan ang folder: ") : ""}${displayLabel}${hidden ? text(" (hidden)", " (nakatago)") : ""}${isChatSelected ? text(`, selected (${selectedCount})`, `, napili (${selectedCount})`) : ""}${effectiveEditing ? text(", edit tile", ", baguhin ang tile") : ""}`
                       : effectiveEditing
-                        ? "Add tile"
-                        : "Empty slot"
+                        ? text("Add tile", "Magdagdag ng tile")
+                        : text("Empty slot", "Bakanteng puwesto")
             }
             aria-disabled={isInactiveSlot && (!onMove || isSelectingForChat)}
         >
             {tile && (!hidden || effectiveEditing) ? (
                 <div className="relative h-full w-full">
-                    <TileVisual tile={tile} color={actualColor} appearance={appearance} />
+                    <TileVisual tile={tile} color={actualColor} appearance={appearance} displayLabel={displayLabel} />
                     {isChatSelected && (
                         <span className="chat-tile-badge" aria-hidden="true">
                             {selectedCount > 1 ? selectedCount : (

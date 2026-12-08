@@ -3,6 +3,8 @@
 
 import Link from "next/link";
 import { type AuthMode, type GuardianSignupRole, useAuthViewModel } from "@/viewmodels/useAuthViewModel";
+import { useInterfaceLanguageViewModel } from "@/viewmodels/useInterfaceLanguageViewModel";
+import InterfaceLanguageControl from "./InterfaceLanguageControl";
 
 function FieldErrors({ errors }: { errors?: string[] }) {
     if (!errors || errors.length === 0) return null;
@@ -41,6 +43,8 @@ function PasswordField({
     onChange: (value: string) => void;
     onToggleVisible: () => void;
 }) {
+    const { text } = useInterfaceLanguageViewModel();
+
     return (
         <div className="block min-w-0 text-sm font-semibold text-slate-800">
             <label htmlFor={id}>{label}</label>
@@ -65,7 +69,7 @@ function PasswordField({
                     aria-pressed={visible}
                     className="absolute inset-y-0 right-0 flex items-center px-3 text-xs font-semibold text-slate-600 transition hover:text-slate-900"
                 >
-                    {visible ? "Hide" : "Show"}
+                    {visible ? text("Hide", "Itago") : text("Show", "Ipakita")}
                 </button>
             </div>
 
@@ -76,6 +80,7 @@ function PasswordField({
 
 export default function LoginView({ initialMode = "login" }: { initialMode?: AuthMode } = {}) {
     const { state: s, actions: a } = useAuthViewModel(initialMode);
+    const { text } = useInterfaceLanguageViewModel();
 
     if (!s.ready) {
         return (
@@ -83,7 +88,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                 role="status"
                 className="flex min-h-dvh items-center justify-center bg-white text-sm text-slate-500"
             >
-                Loading board…
+                {text("Loading board…", "Binubuksan ang board…")}
             </div>
         );
     }
@@ -94,7 +99,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
         <div className="flex min-h-dvh w-full flex-col bg-white text-slate-900">
             <main className="flex flex-1 items-start justify-center px-4 py-8 sm:items-center sm:py-12">
                 <section
-                    aria-label="WiKahon authentication"
+                    aria-label={text("WiKahon authentication", "Pag-access sa WiKahon")}
                     className="mx-auto w-full min-w-0 max-w-[440px]"
                 >
                     <div className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-7 py-9 shadow-sm sm:px-11 sm:py-10">
@@ -117,7 +122,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                         onClick={() => void a.resendConfirmation()}
                                         className="rounded-md border border-emerald-700 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 disabled:opacity-60"
                                     >
-                                        {s.isResending ? "Sending…" : "Resend confirmation email"}
+                                        {s.isResending ? text("Sending…", "Ipinapadala…") : text("Resend confirmation email", "Ipadala ulit ang email para sa kumpirmasyon")}
                                     </button>
                                 )}
                             </div>
@@ -133,7 +138,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                 }}
                             >
                                 <label className="block min-w-0 text-sm font-semibold text-slate-800">
-                                    Email or Username
+                                    {text("Email or Username", "Email o username")}
                                     <input
                                         type="text"
                                         name="identifier"
@@ -141,7 +146,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                         value={s.identifier}
                                         aria-invalid={Boolean(s.fieldErrors.identifier?.length)}
                                         onChange={e => a.setIdentifier(e.target.value)}
-                                        placeholder="name@example.com or username"
+                                        placeholder={text("name@example.com or username", "name@example.com o username")}
                                         className="mt-1.5 w-full min-w-0 rounded-md border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/10"
                                     />
                                     <FieldErrors errors={s.fieldErrors.identifier} />
@@ -149,14 +154,14 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
 
                                 <PasswordField
                                     id="login-password"
-                                    label="Password"
+                                    label={text("Password", "Password")}
                                     name="password"
                                     autoComplete="current-password"
                                     value={s.password}
                                     visible={s.showPassword}
-                                    placeholder="Enter password"
+                                    placeholder={text("Enter password", "Ilagay ang password")}
                                     errors={s.fieldErrors.password}
-                                    toggleLabel={s.showPassword ? "Hide password" : "Show password"}
+                                    toggleLabel={s.showPassword ? text("Hide password", "Itago ang password") : text("Show password", "Ipakita ang password")}
                                     onChange={a.setPassword}
                                     onToggleVisible={a.toggleShowPassword}
                                 />
@@ -166,7 +171,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                         href="/forgot-password"
                                         className="text-xs font-semibold text-blue-700 transition hover:underline"
                                     >
-                                        Forgot password?
+                                        {text("Forgot password?", "Nakalimutan ang password?")}
                                     </Link>
                                 </div>
 
@@ -184,7 +189,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                     disabled={s.isSubmitting}
                                     className="primary w-full rounded-md border px-4 py-2.5 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
                                 >
-                                    {s.isSubmitting ? "Signing in…" : "Sign in"}
+                                    {s.isSubmitting ? text("Signing in…", "Nagla-log in…") : text("Sign in", "Mag-log in")}
                                 </button>
                             </form>
                         ) : (
@@ -197,7 +202,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                 }}
                             >
                                 <label className="block min-w-0 text-sm font-semibold text-slate-800">
-                                    Full name
+                                    {text("Full name", "Buong pangalan")}
                                     <input
                                         type="text"
                                         name="name"
@@ -205,7 +210,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                         value={s.name}
                                         aria-invalid={Boolean(s.fieldErrors.name?.length)}
                                         onChange={e => a.setName(e.target.value)}
-                                        placeholder="e.g., Maria Santos"
+                                        placeholder={text("e.g., Maria Santos", "Hal. Maria Santos")}
                                         className="mt-1.5 w-full min-w-0 rounded-md border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/10"
                                     />
                                     <FieldErrors errors={s.fieldErrors.name} />
@@ -220,7 +225,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                         value={s.username}
                                         aria-invalid={Boolean(s.fieldErrors.username?.length)}
                                         onChange={e => a.setUsername(e.target.value)}
-                                        placeholder="e.g., maria.santos"
+                                        placeholder={text("e.g., maria.santos", "Hal. maria.santos")}
                                         className="mt-1.5 w-full min-w-0 rounded-md border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/10"
                                     />
                                     <FieldErrors errors={s.fieldErrors.username} />
@@ -242,7 +247,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                 </label>
 
                                 <label className="block min-w-0 text-sm font-semibold text-slate-800">
-                                    Guardian Role
+                                    {text("Guardian Role", "Tungkulin ng tagapag-alaga")}
                                     <select
                                         name="role"
                                         value={s.role}
@@ -250,36 +255,36 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                         onChange={e => a.setRole(e.target.value as GuardianSignupRole)}
                                         className="mt-1.5 w-full min-w-0 rounded-md border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal text-slate-900 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/10"
                                     >
-                                        <option value="CAREGIVER">Caregiver</option>
-                                        <option value="PARENT">Parent</option>
+                                        <option value="CAREGIVER">{text("Caregiver", "Tagapag-alaga")}</option>
+                                        <option value="PARENT">{text("Parent", "Magulang")}</option>
                                     </select>
                                     <FieldErrors errors={s.fieldErrors.role} />
                                 </label>
 
                                 <PasswordField
                                     id="signup-password"
-                                    label="Password (min 8 chars, letter & number)"
+                                    label={text("Password (min 8 chars, letter & number)", "Password (8 character o higit pa, may titik at numero)")}
                                     name="password"
                                     autoComplete="new-password"
                                     value={s.password}
                                     visible={s.showPassword}
-                                    placeholder="Enter password"
+                                    placeholder={text("Enter password", "Ilagay ang password")}
                                     errors={s.fieldErrors.password}
-                                    toggleLabel={s.showPassword ? "Hide password" : "Show password"}
+                                    toggleLabel={s.showPassword ? text("Hide password", "Itago ang password") : text("Show password", "Ipakita ang password")}
                                     onChange={a.setPassword}
                                     onToggleVisible={a.toggleShowPassword}
                                 />
 
                                 <PasswordField
                                     id="signup-confirm-password"
-                                    label="Confirm password"
+                                    label={text("Confirm password", "Kumpirmahin ang password")}
                                     name="confirmPassword"
                                     autoComplete="new-password"
                                     value={s.confirmPassword}
                                     visible={s.showConfirmPassword}
-                                    placeholder="Re-enter password"
+                                    placeholder={text("Re-enter password", "Ilagay ulit ang password")}
                                     errors={s.fieldErrors.confirmPassword}
-                                    toggleLabel={s.showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                                    toggleLabel={s.showConfirmPassword ? text("Hide confirm password", "Itago ang kumpirmasyon ng password") : text("Show confirm password", "Ipakita ang kumpirmasyon ng password")}
                                     onChange={a.setConfirmPassword}
                                     onToggleVisible={a.toggleShowConfirmPassword}
                                 />
@@ -298,7 +303,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                     disabled={s.isSubmitting}
                                     className="primary w-full rounded-md border px-4 py-2.5 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
                                 >
-                                    {s.isSubmitting ? "Creating account…" : "Create account"}
+                                    {s.isSubmitting ? text("Creating account…", "Ginagawa ang account…") : text("Create account", "Gumawa ng account")}
                                 </button>
                             </form>
                         )}
@@ -308,7 +313,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                             <div className="mb-4 flex items-center gap-3">
                                 <div className="h-px flex-1 bg-slate-200" />
                                 <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                                    Or
+                                    {text("Or", "O")}
                                 </span>
                                 <div className="h-px flex-1 bg-slate-200" />
                             </div>
@@ -316,7 +321,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                             {s.offlineDesignatedProfiles.length > 1 ? (
                                 <div className="space-y-2">
                                     <label className="block text-sm font-semibold text-slate-800">
-                                        Offline Child Board
+                                        {text("Offline Child Board", "Offline na board ng bata")}
                                         <select
                                             name="offlineProfileId"
                                             value={s.selectedOfflineProfileId}
@@ -336,7 +341,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                         onClick={() => a.enterOfflineChildMode(s.selectedOfflineProfileId)}
                                         className="w-full rounded-md border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
                                     >
-                                        Continue in Offline Child Mode
+                                        {text("Continue in Offline Child Mode", "Magpatuloy sa offline mode para sa bata")}
                                     </button>
                                 </div>
                             ) : (
@@ -345,7 +350,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                     onClick={() => a.enterOfflineChildMode(s.offlineDesignatedProfiles[0]?.localProfileId)}
                                     className="w-full rounded-md border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
                                 >
-                                    Continue in Offline Child Mode
+                                    {text("Continue in Offline Child Mode", "Magpatuloy sa offline mode para sa bata")}
                                 </button>
                             )}
                         </div>
@@ -353,18 +358,18 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                         {/* Description at the bottom */}
                         <p className="mt-5 text-center text-xs leading-5 text-slate-500">
                             {s.mode === "login"
-                                ? "Sign in with your email or username and password to sync boards and access your role."
-                                : "Create a Parent or Caregiver account to manage AAC boards and cloud sync. Child accounts are provisioned by a guardian or can use Offline Child Mode below."}
+                                ? text("Sign in with your email or username and password to sync boards and access your role.", "Mag-log in gamit ang email o username at password para ma-sync ang mga board at magamit ang mga feature ng iyong account.")
+                                : text("Create a Parent or Caregiver account to manage AAC boards and cloud sync. Child accounts are provisioned by a guardian or can use Offline Child Mode below.", "Gumawa ng account bilang magulang o tagapag-alaga para pamahalaan ang mga AAC board at ang pag-sync sa cloud. Tagapag-alaga ang gumagawa ng account para sa bata. Maaari ring gamitin ang offline mode para sa bata sa ibaba.")}
                         </p>
 
                         {/* Account switch */}
                         <div className="mt-5 border-t border-slate-100 pt-4 text-center">
                             <p className="text-xs text-slate-500">
-                                {s.mode === "login" ? "Don't have an account?" : "Already have an account?"}
+                                {s.mode === "login" ? text("Don't have an account?", "Wala ka pang account?") : text("Already have an account?", "May account ka na?")}
                             </p>
 
                             <div className="mt-1 flex justify-center">
-                                <div className="flex gap-1" role="tablist" aria-label="Authentication mode">
+                                <div className="flex gap-1" role="tablist" aria-label={text("Authentication mode", "Paraan ng pag-access sa account")}>
                                     <button
                                         type="button"
                                         role="tab"
@@ -374,7 +379,7 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                             s.mode === "login" ? "text-blue-700" : "text-slate-600"
                                         }`}
                                     >
-                                        Sign In
+                                        {text("Sign In", "Mag-log in")}
                                     </button>
 
                                     <span className="text-xs text-slate-400">/</span>
@@ -388,10 +393,13 @@ export default function LoginView({ initialMode = "login" }: { initialMode?: Aut
                                             s.mode === "signup" ? "text-blue-700" : "text-slate-600"
                                         }`}
                                     >
-                                        Create Account
+                                        {text("Create Account", "Gumawa ng account")}
                                     </button>
                                 </div>
                             </div>
+                        </div>
+                        <div className="mt-5 border-t border-slate-100 pt-4">
+                            <InterfaceLanguageControl variant="auth" />
                         </div>
                     </div>
                 </section>

@@ -17,6 +17,8 @@ import {
 } from "@/lib/validation";
 import { authService } from "@/services/auth/authService";
 import { useBoardReady, useBoardSelector } from "@/store/BoardProvider";
+import { translateAuthMessage } from "./authMessageTranslations";
+import { useInterfaceLanguageViewModel } from "./useInterfaceLanguageViewModel";
 
 export type AuthMode = "login" | "signup";
 export type GuardianSignupRole = "CAREGIVER" | "PARENT";
@@ -25,6 +27,7 @@ export type GuardianSignupRole = "CAREGIVER" | "PARENT";
  * ViewModel for Supabase authentication, Zod-validated signup/login, and offline child mode.
  */
 export function useAuthViewModel(initialMode: AuthMode = "login") {
+    const { language } = useInterfaceLanguageViewModel();
     const pathname = usePathname();
     const router = useRouter();
     const ready = useBoardReady();
@@ -288,11 +291,14 @@ export function useAuthViewModel(initialMode: AuthMode = "login") {
             role,
             confirmPassword,
             showConfirmPassword,
-            error,
-            infoMessage,
+            error: translateAuthMessage(error, language),
+            infoMessage: translateAuthMessage(infoMessage, language),
             pendingConfirmationEmail,
             isResending,
-            fieldErrors,
+            fieldErrors: Object.fromEntries(Object.entries(fieldErrors).map(([field, messages]) => [
+                field,
+                messages.map(message => translateAuthMessage(message, language)),
+            ])),
             isSubmitting,
         },
         actions: {

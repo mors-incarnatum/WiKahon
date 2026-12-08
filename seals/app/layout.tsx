@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { BoardProvider } from "@/store/BoardProvider";
+import InterfaceDocumentLanguage from "./components/InterfaceDocumentLanguage";
 import OfflineServiceWorker from "./components/OfflineServiceWorker";
 import "./globals.css";
 
@@ -40,6 +41,7 @@ export default function RootLayout({
     return (
         <html lang="en" className={`${nunito.variable} ${nunitoSans.variable} ${inter.variable} h-full antialiased`}>
             <body className="min-h-full flex flex-col">
+                <InterfaceDocumentLanguage />
                 <OfflineServiceWorker />
                 <BoardProvider>{children}</BoardProvider>
             </body>

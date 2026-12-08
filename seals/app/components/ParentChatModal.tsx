@@ -1,4 +1,5 @@
 "use client";
+import { useInterfaceLanguageViewModel } from "@/viewmodels/useInterfaceLanguageViewModel";
 
 import { useEffect, useRef, useState } from "react";
 import { palette } from "@/app/theme";
@@ -56,6 +57,7 @@ function ChatDraftTokenChip({
     colorSystem: ColorSystemId;
     onRemove: () => void;
 }) {
+    const { text } = useInterfaceLanguageViewModel();
     const { src } = useMediaUrl(token.iconName, token.mediaId);
     const color = resolveTokenColor(token, colorMode, colorSystem);
     const p = palette[color] ?? palette.slate;
@@ -69,7 +71,7 @@ function ChatDraftTokenChip({
                 borderColor: p.border,
                 color: p.text,
             }}
-            aria-label={`Remove ${token.label} from chat draft`}
+            aria-label={text(`Remove ${token.label} from chat draft`, `Alisin ang ${token.label} sa draft`)}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-sm font-semibold transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700"
         >
             {token.iconName === "speech" && !token.mediaId && <ChatLineIcon name="speech" />}
@@ -90,6 +92,7 @@ const CONNECTION_STATUS_META: Record<ChatConnectionStatus, { label: string; dotC
 };
 
 export default function ParentChatModal({ onClose }: { onClose?: () => void } = {}) {
+    const { text } = useInterfaceLanguageViewModel();
     const { state: s, actions: a } = useParentChatViewModel(undefined, onClose);
     const {
         listRef,
@@ -129,7 +132,7 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
 
     return (
         <section
-            aria-label="Parent-child chat"
+            aria-label={text("Parent-child chat", "Chat ng magulang at anak")}
             className="mx-auto flex min-h-0 w-full max-w-[720px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm"
         >
             <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
@@ -139,7 +142,7 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                         tabIndex={-1}
                         className="text-base font-bold focus-visible:outline-2 focus-visible:outline-sky-700"
                     >
-                        Parent–child chat
+                        {text("Parent–child chat", "Chat ng magulang at anak")}
                     </h2>
                     <p
                         role="status"
@@ -150,7 +153,7 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                             aria-hidden="true"
                             className={`h-2 w-2 shrink-0 rounded-full ${status.dotClass}`}
                         />
-                        {status.label} · Sending as {s.senderRole === "guardian" ? "Guardian" : "Child"}
+                        {text(status.label, ({ connected: "Konektado", connecting: "Kumokonekta…", error: "Hindi available ang chat", disconnected: "Offline", unlinked: "Mag-sign in para makipag-chat", unconfigured: "Lokal na mode" })[s.connectionStatus])} · {text("Sending as", "Nagpapadala bilang")} {s.senderRole === "guardian" ? text("Guardian", "Magulang") : text("Child", "Anak")}
                     </p>
                 </div>
 
@@ -162,14 +165,14 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                         onClick={a.openClearChat}
                         className="min-h-11 rounded px-2 text-sm font-semibold text-sky-800 hover:bg-sky-100 focus-visible:outline-2 focus-visible:outline-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        Clear chat
+                        {text("Clear chat", "Linisin ang chat")}
                     </button>
                     <button
                         type="button"
                         onClick={a.onClose}
                         className="min-h-11 shrink-0 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
                     >
-                        Back to board
+                        {text("Back to board", "Bumalik sa board")}
                     </button>
                 </div>
             </header>
@@ -180,15 +183,15 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                 <div className="flex shrink-0 items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-3 text-sm text-amber-950">
                     <span>
                         {s.connectionStatus === "connected"
-                            ? "Some messages are waiting to send."
-                            : "Messages may be waiting to send."}
+                            ? text("Some messages are waiting to send.", "May mga mensaheng naghihintay ipadala.")
+                            : text("Messages may be waiting to send.", "Maaaring may mga mensaheng naghihintay ipadala.")}
                     </span>
                     <button
                         type="button"
                         onClick={a.reconnect}
                         className="min-h-11 shrink-0 rounded px-2 font-semibold text-sky-800 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-sky-700"
                     >
-                        {s.connectionStatus === "connected" ? "Retry pending" : "Reconnect"}
+                        {s.connectionStatus === "connected" ? text("Retry pending", "Subukang ipadala muli") : text("Reconnect", "Kumonekta muli")}
                     </button>
                 </div>
             )}
@@ -196,21 +199,20 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
             {(s.connectionStatus === "unconfigured" || s.connectionStatus === "unlinked") && (
                 <p className="shrink-0 border-b border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
                     {s.connectionStatus === "unconfigured"
-                        ? "Messages stay on this device."
-                        : "Sign in with a linked cloud profile to send messages to another device."}
+                        ? text("Messages stay on this device.", "Mananatili ang mga mensahe sa device na ito.")
+                        : text("Sign in with a linked cloud profile to send messages to another device.", "Mag-sign in gamit ang naka-link na cloud profile upang magpadala ng mensahe sa ibang device.")}
                 </p>
             )}
 
             {s.legacyMessageCount > 0 && (
                 <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-b border-slate-200 bg-slate-50 px-3 text-sm text-slate-700">
                     <span>
-                        {s.legacyMessageCount} older local{" "}
-                        {s.legacyMessageCount === 1 ? "message" : "messages"}
+                        {s.legacyMessageCount} {s.legacyMessageCount === 1 ? text("older local message", "lumang mensahe sa device") : text("older local messages", "lumang mensahe sa device")}
                     </span>
 
                     {confirmRemoval ? (
                         <div className="flex flex-wrap items-center gap-1">
-                            <span>Remove these messages?</span>
+                            <span>{text("Remove these messages?", "Alisin ang mga mensaheng ito?")}</span>
                             <button
                                 type="button"
                                 onClick={() => {
@@ -219,14 +221,14 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                                 }}
                                 className="min-h-11 rounded px-2 font-semibold text-rose-700 hover:bg-rose-50"
                             >
-                                Remove
+                                {text("Remove", "Alisin")}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setConfirmRemoval(false)}
                                 className="min-h-11 rounded px-2 font-semibold text-sky-800 hover:bg-sky-100"
                             >
-                                Cancel
+                                {text("Cancel", "Kanselahin")}
                             </button>
                         </div>
                     ) : (
@@ -235,7 +237,7 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                             onClick={() => setConfirmRemoval(true)}
                             className="min-h-11 rounded px-2 font-semibold text-sky-800 hover:bg-sky-100"
                         >
-                            Remove older local messages
+                            {text("Remove older local messages", "Alisin ang mga lumang mensahe sa device")}
                         </button>
                     )}
                 </div>
@@ -250,7 +252,7 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                     ref={listRef}
                     onScroll={onScroll}
                     role="region"
-                    aria-label="Message history"
+                    aria-label={text("Message history", "Kasaysayan ng mensahe")}
                     tabIndex={0}
                     className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-slate-50 px-3 py-3 [overflow-anchor:none] focus-visible:outline-2 focus-visible:outline-sky-700 sm:px-4"
                 >
@@ -262,7 +264,7 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                                 onClick={() => void loadOlder()}
                                 className="min-h-11 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-sky-800 hover:bg-slate-100 disabled:opacity-60"
                             >
-                                {s.isLoadingOlder ? "Loading older messages…" : "Load older messages"}
+                                {s.isLoadingOlder ? text("Loading older messages…", "Kinukuha ang mga lumang mensahe…") : text("Load older messages", "Kunin ang mga lumang mensahe")}
                             </button>
                             {s.loadOlderError && (
                                 <p role="alert" className="text-sm text-rose-700">
@@ -273,17 +275,17 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                     )}
 
                     {s.messages.length === 0 ? (
-                        <p className="py-8 text-center text-sm text-slate-600">No messages yet.</p>
+                        <p className="py-8 text-center text-sm text-slate-600">{text("No messages yet.", "Wala pang mensahe.")}</p>
                     ) : (
                         s.messages.map(m => {
                             const verified = m.verified === true;
                             const pending = !verified && !!m.pendingContext;
                             const own = a.isOwnMessage(m);
                             const name = own
-                                ? "You"
+                                ? text("You", "Ikaw")
                                 : !verified
-                                  ? "Unverified sender"
-                                  : m.senderName || (m.sender === "guardian" ? "Guardian" : "Child");
+                                  ? text("Unverified sender", "Hindi beripikadong nagpadala")
+                                  : m.senderName || (m.sender === "guardian" ? text("Guardian", "Magulang") : text("Child", "Anak"));
 
                             return (
                                 <div
@@ -308,7 +310,7 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                                         </div>
                                         {!verified && (
                                             <span className="px-1 pt-0.5 text-xs text-slate-600">
-                                                {pending ? "Waiting to send" : "Saved on this device"}
+                                                {pending ? text("Waiting to send", "Naghihintay ipadala") : text("Saved on this device", "Naka-save sa device na ito")}
                                             </span>
                                         )}
                                     </div>
@@ -324,7 +326,7 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                         onClick={jumpToLatest}
                         className="absolute bottom-3 left-1/2 min-h-11 -translate-x-1/2 rounded-full border border-sky-700 bg-white px-4 text-sm font-semibold text-sky-800 shadow-md hover:bg-sky-50"
                     >
-                        Jump to latest
+                        {text("Jump to latest", "Pumunta sa pinakabago")}
                     </button>
                 )}
             </div>
@@ -350,7 +352,7 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                     <div
                         className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#DCEEFF] bg-[#F2F8FF] px-2.5 py-2"
                         role="group"
-                        aria-label="Selected board words in draft"
+                        aria-label={text("Selected board words in draft", "Mga napiling salita sa draft")}
                     >
                         {s.draftTokens.map(token => (
                             <ChatDraftTokenChip
@@ -369,8 +371,8 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                         onChange={e => a.setDraft(e.target.value)}
                         name="message"
                         autoComplete="off"
-                        placeholder="Write a message…"
-                        aria-label="Message to send"
+                        placeholder={text("Write a message…", "Sumulat ng mensahe…")}
+                        aria-label={text("Message to send", "Mensaheng ipapadala")}
                         className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700"
                     />
                     <button
@@ -378,7 +380,7 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                         disabled={!s.draft.trim()}
                         className="min-h-11 rounded-lg bg-sky-700 px-4 text-sm font-semibold text-white hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        Send
+                        {text("Send", "Ipadala")}
                     </button>
                 </div>
                 <button
@@ -387,23 +389,23 @@ export default function ParentChatModal({ onClose }: { onClose?: () => void } = 
                     className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-sky-700 px-3 text-sm font-semibold text-sky-800 hover:bg-sky-50"
                 >
                     <ChatLineIcon name="words" />
-                    <span>Use words</span>
+                    <span>{text("Use words", "Gumamit ng mga salita")}</span>
                 </button>
             </form>
 
             {s.isClearChatOpen && (
-                <Modal label="Clear chat" onClose={a.cancelClearChat} className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-slate-300 bg-white p-5 text-slate-900 shadow-xl">
-                    <h2 className="text-lg font-bold">Hide chat history on this device?</h2>
+                <Modal label={text("Clear chat", "Linisin ang chat")} onClose={a.cancelClearChat} className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-slate-300 bg-white p-5 text-slate-900 shadow-xl">
+                    <h2 className="text-lg font-bold">{text("Hide chat history on this device?", "Itago ang kasaysayan ng chat sa device na ito?")}</h2>
                     <p className="mt-2 text-sm text-slate-700">
-                        Messages waiting to send will stay visible. Message copies are kept on this device and in shared history.
+                        {text("Messages waiting to send will stay visible. Message copies are kept on this device and in shared history.", "Mananatiling nakikita ang mga mensaheng naghihintay ipadala. Nananatili ang mga kopya sa device na ito at sa nakabahaging kasaysayan.")}
                     </p>
                     {s.clearChatError && <p role="alert" className="mt-3 text-sm font-medium text-rose-700">{s.clearChatError}</p>}
                     <div className="mt-4 flex flex-wrap justify-end gap-2">
                         <button type="button" autoFocus onClick={a.cancelClearChat} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700">
-                            Cancel
+                            {text("Cancel", "Kanselahin")}
                         </button>
                         <button type="button" onClick={a.clearChat} className="min-h-11 rounded-lg border border-rose-300 bg-rose-50 px-4 text-sm font-semibold text-rose-800 hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700">
-                            Clear chat
+                            {text("Clear chat", "Linisin ang chat")}
                         </button>
                     </div>
                 </Modal>

@@ -19,7 +19,7 @@ import { useChatDraftViewModel } from "./useChatDraftViewModel";
 import { useBoardContextMenuViewModel } from "./useBoardContextMenuViewModel";
 import { useEditModeViewModel } from "./useEditModeViewModel";
 
-type LocalPanel = "settings" | "profiles" | "catalogs" | "layout" | "help" | null;
+type LocalPanel = "settings" | "profiles" | "catalogs" | "layout" | "help" | "language" | null;
 export type ShellPanel = LocalPanel | "scribble" | "chat";
 
 export const SentenceContext = createContext<ReturnType<typeof useSentenceViewModel> | null>(null);
@@ -48,6 +48,7 @@ export function useBoardShellViewModel() {
     const storageError = useBoardStore(s => s.storageError);
     const dirty = useBoardStore(s => s.dirty);
     const featureFlags = useBoardStore(s => s.featureFlags);
+    const accessConfig = useBoardStore(s => s.accessConfig);
     const chatMessages = useBoardStore(s => s.experimentalData?.chatMessages);
     const chatLastReadAt = useBoardStore(s => s.chatLastReadAt);
     const markChatRead = useBoardStore(s => s.markChatRead);
@@ -142,6 +143,9 @@ export function useBoardShellViewModel() {
     const boardContextMenu = useBoardContextMenuViewModel({
         canOpen: canOpenWheel,
         onOpen: coords => setWheelState({ profileScope, pathname, coords }),
+        holdDurationMs: accessConfig.holdDurationMs,
+        moveTolerancePx: accessConfig.moveTolerancePx,
+        scope: JSON.stringify([profileScope, pathname]),
     });
     const wheel = canOpenWheel && wheelState?.profileScope === profileScope && wheelState.pathname === pathname
         ? wheelState.coords

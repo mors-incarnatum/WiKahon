@@ -6,17 +6,20 @@ import { useEditContext } from "@/viewmodels/useEditModeViewModel";
 import BoardGrid from "./BoardGrid";
 import CatalogManager from "./CatalogManager";
 import TileEditor from "./TileEditor";
+import { useInterfaceLanguageViewModel } from "@/viewmodels/useInterfaceLanguageViewModel";
+import { getCatalogDisplayName } from "@/lib/catalogDisplayNames";
 
 export default function CategoryBoard({ categoryId }: { categoryId: string }) {
     const { state: s, actions: a } = useCategoryBoardViewModel(categoryId);
     const edit = useEditContext();
+    const { language, text } = useInterfaceLanguageViewModel();
 
     if (!s.board) {
         return (
             <section role="status">
-                <h2>Catalog not found</h2>
-                <p>This catalog may have been deleted or belongs to another device.</p>
-                <Link href="/board">← Home</Link>
+                <h2>{text("Catalog not found", "Hindi makita ang katalogo")}</h2>
+                <p>{text("This catalog may have been deleted or belongs to another device.", "Maaaring nabura na ang katalogong ito o nasa ibang device ito.")}</p>
+                <Link href="/board">← {text("Home", "Tahanan")}</Link>
             </section>
         );
     }
@@ -38,13 +41,13 @@ export default function CategoryBoard({ categoryId }: { categoryId: string }) {
                     >
                         <path d="m15 18-6-6 6-6" />
                     </svg>
-                    <span>Home</span>
+                    <span>{text("Home", "Tahanan")}</span>
                 </Link>
-                <h2>{s.board.name}</h2>
+                <h2>{getCatalogDisplayName(s.board, language)}</h2>
                 {edit.state.isGuardian && (
                     <>
-                        <button type="button" onClick={() => a.setPanel("add")}>+ Add words</button>
-                        <button type="button" onClick={() => a.setPanel("manage")}>Manage catalogs</button>
+                        <button type="button" onClick={() => a.setPanel("add")}>{text("+ Add words", "+ Magdagdag ng mga salita")}</button>
+                        <button type="button" onClick={() => a.setPanel("manage")}>{text("Manage catalogs", "Pamahalaan ang mga katalogo")}</button>
                     </>
                 )}
             </div>

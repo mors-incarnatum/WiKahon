@@ -1,7 +1,9 @@
 "use client";
+import { useInterfaceLanguageViewModel } from "@/viewmodels/useInterfaceLanguageViewModel";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ICONS, SPEECH_ICON_NAME, iconPath, isSpeechIcon, COLOR_SYSTEMS } from "@/lib/board";
+import { getCatalogDisplayName } from "@/lib/catalogDisplayNames";
 import { palette, COLOR_KEYS } from "@/app/theme";
 import { useCatalogManagerViewModel } from "@/viewmodels/useCatalogManagerViewModel";
 import { useEditContext } from "@/viewmodels/useEditModeViewModel";
@@ -9,6 +11,7 @@ import Modal from "./Modal";
 import TileEditor from "./TileEditor";
 
 export default function CatalogManager({ onClose }: { onClose: () => void }) {
+    const { language, text } = useInterfaceLanguageViewModel();
     const { state: s, actions: a } = useCatalogManagerViewModel();
     const edit = useEditContext();
     const canManage = edit.state.isGuardian;
@@ -23,15 +26,15 @@ export default function CatalogManager({ onClose }: { onClose: () => void }) {
 
     return (
         <Modal
-            label="Catalogs and boards"
+            label={text("Catalogs and boards", "Mga catalog at board")}
             onClose={onClose}
             className="m-auto w-[calc(100%-2rem)] max-w-2xl max-h-[90dvh] overflow-hidden rounded-3xl border border-[#DCEEFF] bg-white p-0 text-[#465365] shadow-2xl"
         >
             <div className="flex items-center justify-between gap-3 border-b border-[#DCEEFF] bg-[#F2F8FF] px-6 py-4">
                 <div>
-                    <h2 className="font-heading text-lg font-extrabold">Catalogs &amp; Boards</h2>
+                    <h2 className="font-heading text-lg font-extrabold">{text("Catalogs & Boards", "Mga Catalog at Board")}</h2>
                     <p className="text-xs text-[#465365]/75">
-                        Organize vocabulary boards, create custom catalogs, and place folders on Home.
+                        {text("Organize vocabulary boards, create custom catalogs, and place folders on Home.", "Ayusin ang mga board ng salita, gumawa ng catalog, at maglagay ng folder sa Tahanan.")}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -41,10 +44,10 @@ export default function CatalogManager({ onClose }: { onClose: () => void }) {
                         </span>
                     ) : canManage && (
                         <button type="button" onClick={a.startCreate} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#B6D8FA] bg-[#DCEEFF] px-3.5 text-sm font-bold">
-                            <span aria-hidden="true">+</span> New catalog
+                            <span aria-hidden="true">+</span> {text("New catalog", "Bagong catalog")}
                         </button>
                     )}
-                    <button type="button" onClick={onClose} aria-label="Close catalog manager" className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white">
+                    <button type="button" onClick={onClose} aria-label={text("Close catalog manager", "Isara ang catalog manager")} className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white">
                         <span aria-hidden="true">✕</span>
                     </button>
                 </div>
@@ -55,6 +58,7 @@ export default function CatalogManager({ onClose }: { onClose: () => void }) {
                     const src = iconPath(b.iconName);
                     const count = b.pages.reduce((sum, page) => sum + Object.keys(page.cells).length, 0);
                     const onHome = s.homeCatalogIds.has(b.id);
+                    const catalogName = getCatalogDisplayName(b, language);
                     return (
                         <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
                             <Link href={`/board/${encodeURIComponent(b.id)}`} onClick={onClose} className="flex items-center gap-3">
@@ -67,15 +71,15 @@ export default function CatalogManager({ onClose }: { onClose: () => void }) {
                                 </span>
                                 <span>
                                     <span className="block font-heading font-bold">
-                                        {b.name} {b.isBuiltIn && <span className="rounded-md border border-[#DCEEFF] bg-[#F2F8FF] px-2 py-0.5 text-[10px] uppercase">Built-in</span>}
+                                        {catalogName} {b.isBuiltIn && <span className="rounded-md border border-[#DCEEFF] bg-[#F2F8FF] px-2 py-0.5 text-[10px] uppercase">{text("Built-in", "Kasama na")}</span>}
                                     </span>
-                                    <span className="text-xs text-[#465365]/70">{count} {count === 1 ? "tile" : "tiles"}</span>
+                                    <span className="text-xs text-[#465365]/70">{count} {count === 1 ? text("tile", "tile") : text("tiles", "tile")}</span>
                                 </span>
                             </Link>
                             {canManage && (
                                 <div className="flex flex-wrap items-center gap-1.5">
                                     <button type="button" onClick={() => a.setAdding(b.id)} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-bold">
-                                        <span aria-hidden="true">+</span> Words
+                                        <span aria-hidden="true">+</span> {text("Words", "Mga salita")}
                                     </button>
                                     {onHome ? (
                                         <button
@@ -83,7 +87,7 @@ export default function CatalogManager({ onClose }: { onClose: () => void }) {
                                             onClick={() => a.removeFolderFromHome(b.id)}
                                             className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-[#DDF1E3] px-2.5 text-xs font-bold"
                                         >
-                                            <span aria-hidden="true">▰</span> Remove from Home
+                                            <span aria-hidden="true">▰</span> {text("Remove from Home", "Alisin sa Tahanan")}
                                         </button>
                                     ) : (
                                         <button
@@ -91,17 +95,17 @@ export default function CatalogManager({ onClose }: { onClose: () => void }) {
                                             onClick={() => a.placeFolder(b.id)}
                                             className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-bold"
                                         >
-                                            <span aria-hidden="true">▰</span> To Home
+                                            <span aria-hidden="true">▰</span> {text("To Home", "Sa Tahanan")}
                                         </button>
                                     )}
-                                    <button type="button" onClick={() => a.reorder(b.id, -1)} disabled={index === 0} aria-label={`Move ${b.name} earlier`} className="rounded-lg border border-slate-200 p-2 disabled:opacity-30">
+                                    <button type="button" onClick={() => a.reorder(b.id, -1)} disabled={index === 0} aria-label={text(`Move ${catalogName} earlier`, `Ilipat ang ${catalogName} pataas`)} className="rounded-lg border border-slate-200 p-2 disabled:opacity-30">
                                         <span aria-hidden="true">↑</span>
                                     </button>
-                                    <button type="button" onClick={() => a.reorder(b.id, 1)} disabled={index === s.catalogs.length - 1} aria-label={`Move ${b.name} later`} className="rounded-lg border border-slate-200 p-2 disabled:opacity-30">
+                                    <button type="button" onClick={() => a.reorder(b.id, 1)} disabled={index === s.catalogs.length - 1} aria-label={text(`Move ${catalogName} later`, `Ilipat ang ${catalogName} pababa`)} className="rounded-lg border border-slate-200 p-2 disabled:opacity-30">
                                         <span aria-hidden="true">↓</span>
                                     </button>
                                     {!isPreset && (
-                                        <button type="button" onClick={() => a.select(b.id)} aria-label={`Edit ${b.name}`} className="rounded-lg border border-slate-200 p-2">
+                                        <button type="button" onClick={() => a.select(b.id)} aria-label={text(`Edit ${catalogName}`, `I-edit ang ${catalogName}`)} className="rounded-lg border border-slate-200 p-2">
                                             <span aria-hidden="true">✎</span>
                                         </button>
                                     )}
@@ -114,21 +118,21 @@ export default function CatalogManager({ onClose }: { onClose: () => void }) {
                 {canManage && !isPreset && s.selected && (
                     <div ref={formRef} className="space-y-3 rounded-2xl border border-[#DCEEFF] bg-[#F2F8FF] p-4">
                         <div className="flex justify-between">
-                            <h3 className="font-heading text-xs font-bold uppercase">{s.selected === "new" ? "Create catalog" : "Edit catalog"}</h3>
-                            <button type="button" onClick={a.reset} className="text-xs font-semibold">Cancel</button>
+                            <h3 className="font-heading text-xs font-bold uppercase">{s.selected === "new" ? text("Create catalog", "Gumawa ng catalog") : text("Edit catalog", "I-edit ang catalog")}</h3>
+                            <button type="button" onClick={a.reset} className="text-xs font-semibold">{text("Cancel", "Kanselahin")}</button>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <label className="text-xs">
-                                Name
+                                {text("Name", "Pangalan")}
                                 <input value={s.name} onChange={e => a.setName(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm" />
                             </label>
                             <label className="text-xs">
-                                Short wheel label
+                                {text("Short wheel label", "Maikling pangalan sa wheel")}
                                 <input value={s.shortName} onChange={e => a.setShortName(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm" />
                             </label>
                         </div>
                         <fieldset>
-                            <legend className="text-xs">Color</legend>
+                            <legend className="text-xs">{text("Color", "Kulay")}</legend>
                             <div className="flex flex-wrap gap-2">
                                 {COLOR_KEYS.map(key => (
                                     <button key={key} type="button" aria-label={key} aria-pressed={s.colorKey === key} onClick={() => a.setColor(key)}
@@ -138,10 +142,10 @@ export default function CatalogManager({ onClose }: { onClose: () => void }) {
                             </div>
                         </fieldset>
                         <fieldset>
-                            <legend className="text-xs">Icon</legend>
+                            <legend className="text-xs">{text("Icon", "Simbolo")}</legend>
                             <div className="grid max-h-28 grid-cols-6 gap-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 sm:grid-cols-8">
-                                <button type="button" aria-pressed={s.iconName === null} onClick={() => a.setIcon(null)} className="text-xs">Text only</button>
-                                <button type="button" aria-label="Speech" aria-pressed={isSpeechIcon(s.iconName)} onClick={() => a.setIcon(SPEECH_ICON_NAME)}
+                                <button type="button" aria-pressed={s.iconName === null} onClick={() => a.setIcon(null)} className="text-xs">{text("Text only", "Teksto lamang")}</button>
+                                <button type="button" aria-label={text("Speech", "Pagsasalita")} aria-pressed={isSpeechIcon(s.iconName)} onClick={() => a.setIcon(SPEECH_ICON_NAME)}
                                     className={`flex items-center justify-center rounded-lg border p-1.5 text-base ${isSpeechIcon(s.iconName) ? "border-[#B6D8FA] bg-[#DCEEFF]" : "border-transparent"}`}>
                                     💬
                                 </button>
@@ -156,28 +160,28 @@ export default function CatalogManager({ onClose }: { onClose: () => void }) {
                         {s.selected === "new" && (
                             <label className="flex items-center gap-2 text-xs font-semibold">
                                 <input type="checkbox" checked={s.placeOnHome} onChange={e => a.setPlace(e.target.checked)} />
-                                Place folder tile on Home board
+                                {text("Place folder tile on Home board", "Ilagay ang folder sa Tahanan")}
                             </label>
                         )}
                         <div className="flex justify-between">
                             {s.selected !== "new" && !s.catalogs.find(b => b.id === s.selected)?.isBuiltIn ? (
                                 <button type="button" onClick={() => a.setDelete(s.selected)} className="inline-flex items-center gap-1 rounded-xl border border-[#F2C4B1] bg-[#FFDFD1] px-3 py-2 text-xs font-bold">
-                                    <span aria-hidden="true">✕</span> Delete catalog
+                                    <span aria-hidden="true">✕</span> {text("Delete catalog", "Burahin ang catalog")}
                                 </button>
                             ) : <span />}
                             <button type="button" disabled={!s.name.trim()} onClick={a.save} className="inline-flex items-center gap-1 rounded-xl border border-[#B6D8FA] bg-[#DCEEFF] px-4 py-2 text-xs font-bold disabled:opacity-40">
-                                <span aria-hidden="true">✓</span> Save catalog
+                                <span aria-hidden="true">✓</span> {text("Save catalog", "I-save ang catalog")}
                             </button>
                         </div>
                     </div>
                 )}
             </div>
             {s.confirmDelete && canManage && (
-                <Modal label="Delete catalog" onClose={() => a.setDelete(null)} className="editor-modal small-modal">
-                    <h2>Delete this catalog?</h2>
-                    <p>Folder links will be removed. Words remain in the library.</p>
-                    <button className="danger" onClick={a.deleteConfirmed}>Delete catalog</button>
-                    <button onClick={() => a.setDelete(null)}>Cancel</button>
+                <Modal label={text("Delete catalog", "Burahin ang catalog")} onClose={() => a.setDelete(null)} className="editor-modal small-modal">
+                    <h2>{text("Delete this catalog?", "Burahin ang catalog na ito?")}</h2>
+                    <p>{text("Folder links will be removed. Words remain in the library.", "Aalisin ang mga link ng folder. Mananatili ang mga salita sa library.")}</p>
+                    <button className="danger" onClick={a.deleteConfirmed}>{text("Delete catalog", "Burahin ang catalog")}</button>
+                    <button onClick={() => a.setDelete(null)}>{text("Cancel", "Kanselahin")}</button>
                 </Modal>
             )}
             {s.adding && canManage && (

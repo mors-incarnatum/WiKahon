@@ -17,6 +17,8 @@ import CatalogManager from "./CatalogManager";
 import CategoryWheel from "./CategoryWheel";
 import BoardHelp from "./BoardHelp";
 import PinnedVocabulary from "./PinnedVocabulary";
+import InterfaceLanguageModal from "./InterfaceLanguageModal";
+import { useInterfaceLanguageViewModel } from "@/viewmodels/useInterfaceLanguageViewModel";
 
 type IconName =
     | "volume"
@@ -30,7 +32,8 @@ type IconName =
     | "back"
     | "speech"
     | "remove"
-    | "help";
+    | "help"
+    | "language";
 
 function HeaderIcon({ name, size = 22 }: { name: IconName; size?: number }) {
     const common = {
@@ -123,6 +126,13 @@ function HeaderIcon({ name, size = 22 }: { name: IconName; size?: number }) {
                     <path d="M12 17h.01" />
                 </svg>
             );
+        case "language":
+            return (
+                <svg {...common}>
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
+                </svg>
+            );
     }
 }
 
@@ -137,6 +147,7 @@ function SelectionTokenChip({
     colorSystem: ColorSystemId;
     onRemove: () => void;
 }) {
+    const { text } = useInterfaceLanguageViewModel();
     const { src } = useMediaUrl(token.iconName, token.mediaId);
     const color = resolveTokenColor(token, colorMode, colorSystem);
     const p = palette[color] ?? palette.slate;
@@ -151,7 +162,7 @@ function SelectionTokenChip({
                 color: p.text,
             }}
             onClick={onRemove}
-            aria-label={`Remove ${token.label}`}
+            aria-label={text(`Remove ${token.label}`, `Alisin ang ${token.label}`)}
         >
             {token.iconName === "speech" && !token.mediaId && <HeaderIcon name="speech" size={16} />}
             {src && <img src={src} alt="" width={20} height={20} draggable={false} />}
@@ -173,6 +184,7 @@ const iconButtonStyle: React.CSSProperties = {
 
 export default function BoardShell({ children }: { children: React.ReactNode }) {
     const vm = useBoardShellViewModel();
+    const { text } = useInterfaceLanguageViewModel();
     const pathname = usePathname();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [pageMemory] = useState(createBoardPageMemory);
@@ -196,7 +208,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
     }, [pathname, pageMemory]);
 
     if (!vm.state.ready) {
-        return <div role="status">Loading board…</div>;
+        return <div role="status">{text("Loading board…", "Binubuksan ang board…")}</div>;
     }
 
     if (!vm.state.currentUser) {
@@ -252,7 +264,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                             <>
                                                 <label
                                                     className="volume-control"
-                                                    title="Volume"
+                                                    title={text("Volume", "Lakas ng tunog")}
                                                     style={{
                                                         display: "inline-flex",
                                                         alignItems: "center",
@@ -261,7 +273,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                 >
                                                     <HeaderIcon name="volume" />
                                                     <input
-                                                        aria-label="Volume"
+                                                        aria-label={text("Volume", "Lakas ng tunog")}
                                                         type="range"
                                                         min="0"
                                                         max="1"
@@ -278,7 +290,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                 <div
                                                     className="guardian-tools"
                                                     role="group"
-                                                    aria-label="Guardian board tools"
+                                                    aria-label={text("Guardian board tools", "Mga kasangkapan ng tagapag-alaga")}
                                                     style={{
                                                         display: "inline-flex",
                                                         alignItems: "center",
@@ -290,13 +302,13 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                         style={iconButtonStyle}
                                                         aria-label={
                                                             vm.edit.state.isEditMode
-                                                                ? "Done editing"
-                                                                : "Edit"
+                                                                ? text("Done editing", "Tapos nang mag-edit")
+                                                                : text("Edit", "Baguhin")
                                                         }
                                                         title={
                                                             vm.edit.state.isEditMode
-                                                                ? "Done editing"
-                                                                : "Edit"
+                                                                ? text("Done editing", "Tapos nang mag-edit")
+                                                                : text("Edit", "Baguhin")
                                                         }
                                                         aria-pressed={vm.edit.state.isEditMode}
                                                         onClick={vm.edit.actions.toggle}
@@ -312,8 +324,8 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                     <button
                                                         type="button"
                                                         style={iconButtonStyle}
-                                                        aria-label="Catalogs"
-                                                        title="Catalogs"
+                                                        aria-label={text("Catalogs", "Mga katalogo")}
+                                                        title={text("Catalogs", "Mga katalogo")}
                                                         onClick={() =>
                                                             vm.actions.setPanel("catalogs")
                                                         }
@@ -323,8 +335,8 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                     <button
                                                         type="button"
                                                         style={iconButtonStyle}
-                                                        aria-label="Settings"
-                                                        title="Settings"
+                                                        aria-label={text("Settings", "Mga setting")}
+                                                        title={text("Settings", "Mga setting")}
                                                         onClick={() =>
                                                             vm.actions.setPanel("settings")
                                                         }
@@ -350,8 +362,8 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                 <button
                                     type="button"
                                     aria-expanded={sidebarOpen}
-                                    aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
-                                    title={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+                                    aria-label={sidebarOpen ? text("Collapse sidebar", "Isara ang sidebar") : text("Expand sidebar", "Buksan ang sidebar")}
+                                    title={sidebarOpen ? text("Collapse sidebar", "Isara ang sidebar") : text("Expand sidebar", "Buksan ang sidebar")}
                                     onClick={() => setSidebarOpen(open => !open)}
                                     style={{
                                         position: "absolute",
@@ -380,7 +392,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
 
                                 {sidebarOpen && (
                                     <aside
-                                        aria-label="Board sidebar"
+                                        aria-label={text("Board sidebar", "Sidebar ng board")}
                                         style={{
                                             width: 240,
                                             flexShrink: 0,
@@ -403,7 +415,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                         >
                                             <span
                                                 className="profile-badge sidebar-user-title"
-                                                aria-label={`${vm.state.isGuardian ? "Signed in guardian" : "Signed in child"}: ${vm.state.currentUser.name}`}
+                                                aria-label={`${vm.state.isGuardian ? text("Signed in guardian", "Naka-sign in na tagapag-alaga") : text("Signed in child", "Naka-sign in na bata")}: ${vm.state.currentUser.name}`}
                                                 style={{
                                                     backgroundColor: palette.blue.surface,
                                                     borderColor: palette.blue.border,
@@ -446,8 +458,8 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                     />
                                                     <span>
                                                         {vm.state.isScribbleOpen
-                                                            ? "Back to board"
-                                                            : "Scribble"}
+                                                            ? text("Back to board", "Bumalik sa board")
+                                                            : text("Scribble", "Pagsasanay sa pagsulat")}
                                                     </span>
                                                 </button>
                                             )}
@@ -473,9 +485,9 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                         aria-pressed={vm.state.isChatOpen}
                                                         aria-label={
                                                             vm.state.unreadChatCount > 0
-                                                                ? `${vm.chatDraft.state.hasDraft ? "Resume chat" : "Chat"} (${vm.state.unreadChatCount} unread ${vm.state.unreadChatCount === 1 ? "message" : "messages"})`
+                                                                ? `${vm.chatDraft.state.hasDraft ? text("Resume chat", "Ipagpatuloy ang chat") : "Chat"} (${text(`${vm.state.unreadChatCount} unread ${vm.state.unreadChatCount === 1 ? "message" : "messages"}`, `${vm.state.unreadChatCount} hindi pa nababasang mensahe`)})`
                                                                 : vm.chatDraft.state.hasDraft
-                                                                  ? "Resume chat"
+                                                                  ? text("Resume chat", "Ipagpatuloy ang chat")
                                                                   : "Chat"
                                                         }
                                                         onClick={vm.actions.toggleChat}
@@ -487,10 +499,10 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                             />
                                                             <span>
                                                                 {vm.state.isChatOpen
-                                                                    ? "Back to board"
+                                                                    ? text("Back to board", "Bumalik sa board")
                                                                     : vm.chatDraft.state.hasDraft
-                                                                      ? "Resume chat"
-                                                                      : "Chat"}
+                                                                      ? text("Resume chat", "Ipagpatuloy ang chat")
+                                                                      : text("Chat", "Chat")}
                                                             </span>
                                                         </span>
                                                         {vm.state.unreadChatCount > 0 && (
@@ -523,14 +535,14 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                     onClick={() => void vm.actions.syncCloudNow()}
                                                     aria-label={
                                                         vm.state.syncingCloud
-                                                            ? "Getting latest board"
-                                                            : "Get latest board from cloud"
+                                                            ? text("Getting latest board", "Kinukuha ang pinakabagong board")
+                                                            : text("Get latest board from cloud", "Kunin ang pinakabagong board mula sa cloud")
                                                     }
-                                                    title="Get latest board from cloud"
+                                                    title={text("Get latest board from cloud", "Kunin ang pinakabagong board mula sa cloud")}
                                                 >
                                                     {vm.state.syncingCloud
-                                                        ? "Getting board…"
-                                                        : "Get latest board"}
+                                                        ? text("Getting board…", "Kinukuha ang board…")
+                                                        : text("Get latest board", "Kunin ang pinakabagong board")}
                                                 </button>
                                             )}
 
@@ -542,7 +554,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                     padding: "10px 8px",
                                                     background: "transparent",
                                                     border: "none",
-                                                    borderBottom: "none",
+                                                    borderBottom: `1px solid ${palette.blue.surface}`,
                                                     cursor: "pointer",
                                                     display: "flex",
                                                     alignItems: "center",
@@ -555,7 +567,27 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                 }}
                                             >
                                                 <HeaderIcon name="help" size={18} />
-                                                <span>How it works</span>
+                                                <span>{text("How it works", "Paano Gamitin")}</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                style={{
+                                                    textAlign: "left",
+                                                    width: "100%",
+                                                    padding: "10px 8px",
+                                                    background: "transparent",
+                                                    border: "none",
+                                                    cursor: "pointer",
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    gap: 8,
+                                                    color: palette.blue.text,
+                                                }}
+                                                onClick={() => vm.actions.setPanel("language")}
+                                            >
+                                                <HeaderIcon name="language" size={18} />
+                                                <span>{text("Language", "Wika")}</span>
+                                                <span className="ml-auto text-xs">{text("English", "Filipino")}</span>
                                             </button>
                                         </div>
 
@@ -574,7 +606,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                 cursor: "pointer",
                                             }}
                                         >
-                                            Log out
+                                            {text("Log out", "Mag-log out")}
                                         </button>
                                     </aside>
                                 )}
@@ -595,7 +627,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                 type="button"
                                                 onClick={vm.actions.clearSyncStatus}
                                             >
-                                                Dismiss
+                                                {text("Dismiss", "Isara")}
                                             </button>
                                         </div>
                                     )}
@@ -611,7 +643,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                             vm.actions.setPanel("profiles")
                                                         }
                                                     >
-                                                        Open backup &amp; settings
+                                                        {text("Open backup & settings", "Buksan ang backup at mga setting")}
                                                     </button>{" "}
                                                 </>
                                             )}
@@ -619,7 +651,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                 type="button"
                                                 onClick={vm.actions.clearStorageError}
                                             >
-                                                Dismiss
+                                                {text("Dismiss", "Isara")}
                                             </button>
                                         </div>
                                     )}
@@ -630,9 +662,9 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                         vm.state.isGuardian &&
                                         vm.edit.state.isEditMode && (
                                             <p className="edit-notice" role="status">
-                                                Edit mode · Select a tile for editing options.
+                                                {text("Edit mode · Select a tile for editing options.", "Edit mode · Pumili ng tile upang makita ang mga opsyon sa pag-edit.")}
                                                 {vm.state.featureFlags?.pinnedVocabulary &&
-                                                    " Select a word to pin or unpin it."}
+                                                    text(" Select a word to pin or unpin it.", " Pumili ng salita upang i-pin o alisin sa naka-pin.")}
                                             </p>
                                         )}
 
@@ -644,14 +676,14 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                             <section
                                                 className="chat-selection-panel"
                                                 role="region"
-                                                aria-label="Select words for chat"
+                                                aria-label={text("Select words for chat", "Pumili ng mga salita para sa chat")}
                                             >
                                                 <div className="chat-selection-header">
                                                     <span className="chat-selection-title">
-                                                        Select words
+                                                        {text("Select words", "Pumili ng mga salita")}
                                                     </span>
                                                     <span className="chat-selection-subtitle">
-                                                        For chat
+                                                        {text("For chat", "Para sa chat")}
                                                     </span>
                                                 </div>
                                                 <div
@@ -661,7 +693,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                 >
                                                     {vm.chatDraft.state.selectedTokens.length === 0 ? (
                                                         <span className="sentence-placeholder">
-                                                            Tap board tiles to select words for chat
+                                                            {text("Tap board tiles to select words for chat", "Pindutin ang mga tile upang pumili ng mga salita para sa chat")}
                                                         </span>
                                                     ) : (
                                                         vm.chatDraft.state.selectedTokens.map(token => (
@@ -688,7 +720,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                         onClick={vm.actions.addWordsToChat}
                                                     >
                                                         <HeaderIcon name="keyboard" size={20} />
-                                                        <span>Add to chat</span>
+                                                        <span>{text("Add to chat", "Idagdag sa chat")}</span>
                                                     </button>
                                                     <button
                                                         ref={cancelCompositionRef}
@@ -696,7 +728,7 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                         className="chat-selection-cancel"
                                                         onClick={vm.actions.cancelChatComposition}
                                                     >
-                                                        Cancel
+                                                        {text("Cancel", "Kanselahin")}
                                                     </button>
                                                 </div>
                                             </section>
@@ -709,12 +741,13 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                                 ? "board-main board-route-main !pb-0"
                                                 : "board-main"
                                         }
+                                        data-wheel-enabled={vm.state.canOpenWheel || undefined}
                                         aria-label={
                                             vm.state.isChatOpen
-                                                ? "Parent-child chat."
+                                                ? text("Parent-child chat.", "Chat ng magulang at anak.")
                                                 : vm.state.isScribbleOpen
-                                                  ? "Scribble handwriting practice."
-                                                  : "Communication board."
+                                                  ? text("Scribble handwriting practice.", "Pagsasanay sa pagsulat.")
+                                                  : text("Communication board.", "Board ng komunikasyon.")
                                         }
                                         aria-keyshortcuts={vm.state.canOpenWheel ? "Shift+F10" : undefined}
                                         tabIndex={0}
@@ -729,8 +762,8 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
                                             <button
                                                 type="button"
                                                 className="board-layout-control"
-                                                aria-label="Configure board layout"
-                                                title="Configure board layout"
+                                                aria-label={text("Configure board layout", "Baguhin ang ayos ng board")}
+                                                title={text("Configure board layout", "Baguhin ang ayos ng board")}
                                                 onClick={() =>
                                                     vm.actions.setPanel("layout")
                                                 }
@@ -797,6 +830,10 @@ export default function BoardShell({ children }: { children: React.ReactNode }) 
 
                             {vm.state.panel === "help" && (
                                 <BoardHelp onClose={() => vm.actions.setPanel(null)} />
+                            )}
+
+                            {vm.state.panel === "language" && (
+                                <InterfaceLanguageModal onClose={() => vm.actions.setPanel(null)} />
                             )}
 
                             {vm.state.isGuardian &&

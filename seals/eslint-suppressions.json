@@ -6,7 +6,7 @@
   },
   "app/components/BoardSettings.tsx": {
     "no-restricted-syntax": {
-      "count": 32
+      "count": 22
     }
   },
   "app/components/BoardShell.tsx": {

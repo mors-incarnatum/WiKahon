@@ -4,6 +4,7 @@ import { useSentenceContext } from "@/viewmodels/useBoardShellViewModel";
 import { useMediaUrl } from "@/viewmodels/useMediaUrl";
 import { resolveTokenColor, type SentenceToken, type ColorMode, type ColorSystemId } from "@/lib/board";
 import { palette } from "@/app/theme";
+import { useInterfaceLanguageViewModel } from "@/viewmodels/useInterfaceLanguageViewModel";
 
 function TokenButton({
     token,
@@ -20,6 +21,7 @@ function TokenButton({
     buttonRef: (el: HTMLButtonElement | null) => void;
     onRemove: () => void;
 }) {
+    const { text } = useInterfaceLanguageViewModel();
     const { src } = useMediaUrl(token.iconName, token.mediaId);
     const color = resolveTokenColor(token, colorMode, colorSystem);
     return (
@@ -28,7 +30,7 @@ function TokenButton({
             type="button"
             style={{ backgroundColor: palette[color].surface, borderColor: palette[color].border, color: palette[color].text }}
             onClick={onRemove}
-            aria-label={`Remove ${token.label} at position ${index + 1}`}
+            aria-label={text(`Remove ${token.label} at position ${index + 1}`, `Alisin ang ${token.label} sa posisyon ${index + 1}`)}
         >
             {token.iconName === "speech" && !token.mediaId && <span aria-hidden="true">💬</span>}
             {src && <img src={src} alt="" width={30} height={30} />}
@@ -96,6 +98,7 @@ const actionButtonStyle: React.CSSProperties = {
 
 export default function SentenceStrip() {
     const { state: s, actions: a } = useSentenceContext();
+    const { text } = useInterfaceLanguageViewModel();
     const tokenRefs = useRef<(HTMLButtonElement | null)[]>([]);
     const undoRef = useRef<HTMLButtonElement | null>(null);
 
@@ -108,9 +111,9 @@ export default function SentenceStrip() {
     };
 
     return (
-        <section className="sentence-strip" aria-label="Sentence strip" style={{ display: "flex", alignItems: "center", width: "100%", minHeight: 50, gap: 8 }}>
+        <section className="sentence-strip" aria-label={text("Sentence strip", "Hanay ng pangungusap")} style={{ display: "flex", alignItems: "center", width: "100%", minHeight: 50, gap: 8 }}>
             <div className="sentence-tokens" aria-live="polite" aria-relevant="additions removals" style={{ flex: 1, minWidth: 0, minHeight: 46, padding: "4px 6px", display: "flex", alignItems: "center", overflowX: "auto" }}>
-                {s.isEmpty && <span className="sentence-placeholder">Tap words to build a sentence</span>}
+                {s.isEmpty && <span className="sentence-placeholder">{text("Tap words to build a sentence", "Pindutin ang mga salita upang bumuo ng pangungusap")}</span>}
                 {s.tokens.map((t, i) => (
                     <TokenButton
                         key={t.instanceId}
@@ -132,8 +135,8 @@ export default function SentenceStrip() {
                     style={actionButtonStyle}
                     disabled={!s.isSpeaking && s.isEmpty}
                     onClick={s.isSpeaking ? a.stopSpeaking : a.speakAll}
-                    aria-label={s.isSpeaking ? "Stop speaking" : "Speak sentence"}
-                    title={s.isSpeaking ? "Stop speaking" : "Speak sentence"}
+                    aria-label={s.isSpeaking ? text("Stop speaking", "Itigil ang pagsasalita") : text("Speak sentence", "Bigkasin ang pangungusap")}
+                    title={s.isSpeaking ? text("Stop speaking", "Itigil ang pagsasalita") : text("Speak sentence", "Bigkasin ang pangungusap")}
                 >
                     <SentenceIcon name={s.isSpeaking ? "stop" : "speak"} />
                 </button>
@@ -142,8 +145,8 @@ export default function SentenceStrip() {
                     style={actionButtonStyle}
                     disabled={s.isEmpty}
                     onClick={a.backspace}
-                    aria-label="Delete last word"
-                    title="Delete last word"
+                    aria-label={text("Delete last word", "Alisin ang huling salita")}
+                    title={text("Delete last word", "Alisin ang huling salita")}
                 >
                     <SentenceIcon name="backspace" />
                 </button>
@@ -153,8 +156,8 @@ export default function SentenceStrip() {
                     style={actionButtonStyle}
                     disabled={!s.canUndo}
                     onClick={a.undo}
-                    aria-label="Undo last sentence edit"
-                    title="Undo last sentence edit"
+                    aria-label={text("Undo last sentence edit", "Ibalik ang huling pagbabago sa pangungusap")}
+                    title={text("Undo last sentence edit", "Ibalik ang huling pagbabago sa pangungusap")}
                 >
                     ↶
                 </button>
@@ -163,8 +166,8 @@ export default function SentenceStrip() {
                     style={actionButtonStyle}
                     disabled={s.isEmpty}
                     onClick={a.clear}
-                    aria-label="Clear sentence"
-                    title="Clear sentence"
+                    aria-label={text("Clear sentence", "Burahin ang pangungusap")}
+                    title={text("Clear sentence", "Burahin ang pangungusap")}
                 >
                     <SentenceIcon name="clear" />
                 </button>

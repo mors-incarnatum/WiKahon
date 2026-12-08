@@ -2,8 +2,11 @@
 
 import { useState } from "react";
 import { requestPasswordReset, resetPassword } from "@/app/actions/passwordRecovery";
+import { translateAuthMessage } from "./authMessageTranslations";
+import { useInterfaceLanguageViewModel } from "./useInterfaceLanguageViewModel";
 
 export function usePasswordRecoveryViewModel(mode: "request" | "reset") {
+    const { language } = useInterfaceLanguageViewModel();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -40,6 +43,6 @@ export function usePasswordRecoveryViewModel(mode: "request" | "reset") {
         }
     };
 
-    return { state: { email, password, confirmPassword, message, succeeded, isSubmitting },
+    return { state: { email, password, confirmPassword, message: translateAuthMessage(message, language), succeeded, isSubmitting },
         actions: { setEmail, setPassword, setConfirmPassword, submit } };
 }

@@ -4,8 +4,10 @@ import { useBoardStore } from "@/store/BoardProvider";
 import { SpeechError, ttsService } from "@/services/tts/ttsService";
 import { triggerTapVibration } from "@/lib/haptics";
 import type { Tile } from "@/lib/board";
+import { useInterfaceLanguageViewModel } from "@/viewmodels/useInterfaceLanguageViewModel";
 
 export function useSentenceViewModel() {
+    const { text } = useInterfaceLanguageViewModel();
     const tokens = useBoardStore(s => s.sentence);
     const config = useBoardStore(s => s.speechConfig);
     const colorSystem = useBoardStore(s => s.colorSystem ?? "custom");
@@ -25,7 +27,7 @@ export function useSentenceViewModel() {
 
     const [isSpeaking, setSpeaking] = useState(false);
     const [error, setError] = useState("");
-    const [announcement, setAnnouncement] = useState("");
+    const [announcement, setAnnouncement] = useState<[english: string, filipino: string]>(["", ""]);
 
     const clearNext = useRef(false);
     const request = useRef(0);
@@ -48,14 +50,14 @@ export function useSentenceViewModel() {
         setSpeaking(false);
     };
 
-    const speak = async (text: string, full = false) => {
+    const speak = async (spokenText: string, full = false) => {
         const id = ++request.current;
         const startRevision = revisionRef.current;
         setSpeaking(true);
         setError("");
         try {
             await ttsService.speak({
-                text,
+                text: spokenText,
                 rate: config.rate ?? 1,
                 volume: config.volume,
             });
@@ -66,7 +68,7 @@ export function useSentenceViewModel() {
             }
         } catch (e) {
             if (id === request.current && !(e instanceof SpeechError && e.kind === "cancelled")) {
-                setError(e instanceof Error ? e.message : "Speech unavailable");
+                setError(e instanceof Error ? e.message : text("Speech unavailable", "Hindi magagamit ang pagsasalita"));
             }
         } finally {
             if (id === request.current) {
@@ -83,7 +85,7 @@ export function useSentenceViewModel() {
             isSpeaking,
             error,
             canUndo,
-            announcement,
+            announcement: text(...announcement),
             colorMode,
             colorSystem,
             ...config,
@@ -97,7 +99,7 @@ export function useSentenceViewModel() {
                     clearNext.current = false;
                 }
                 append(tile, boardId);
-                setAnnouncement(`Added ${tile.label}`);
+                setAnnouncement([`Added ${tile.label}`, `Naidagdag ang ${tile.label}`]);
                 if (config.speakOnTap) {
                     void speak(tile.spokenText || tile.label);
                 }
@@ -111,26 +113,26 @@ export function useSentenceViewModel() {
                 cancelPendingSpeech();
                 clearNext.current = false;
                 backspace();
-                setAnnouncement("Removed last word");
+                setAnnouncement(["Removed last word", "Naalis ang huling salita"]);
             },
             removeAt: (index: number) => {
                 cancelPendingSpeech();
                 clearNext.current = false;
                 removeAt(index);
-                setAnnouncement("Removed word");
+                setAnnouncement(["Removed word", "Naalis ang salita"]);
             },
             clear: () => {
                 cancelPendingSpeech();
                 clearNext.current = false;
                 clear(true);
-                setAnnouncement("Cleared sentence");
+                setAnnouncement(["Cleared sentence", "Nabura ang pangungusap"]);
             },
             undo: () => {
                 cancelPendingSpeech();
                 clearNext.current = false;
                 const restored = undoEdit();
                 if (restored) {
-                    setAnnouncement("Restored previous sentence");
+                    setAnnouncement(["Restored previous sentence", "Naibalik ang dating pangungusap"]);
                 }
                 return restored;
             },

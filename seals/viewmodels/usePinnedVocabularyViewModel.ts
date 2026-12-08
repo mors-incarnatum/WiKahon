@@ -7,8 +7,10 @@ import { useBoardStore } from "@/store/BoardProvider";
 import { useChatDraftContext } from "./useChatDraftViewModel";
 import { useEditContext } from "./useEditModeViewModel";
 import { useSentenceContext } from "./useBoardShellViewModel";
+import { useInterfaceLanguageViewModel } from "./useInterfaceLanguageViewModel";
 
 export function usePinnedVocabularyViewModel(isComposing: boolean) {
+    const { text } = useInterfaceLanguageViewModel();
     const tiles = useBoardStore(s => s.tiles);
     const boards = useBoardStore(s => s.boards);
     const appearance = useBoardStore(s => s.tileAppearance);
@@ -53,10 +55,10 @@ export function usePinnedVocabularyViewModel(isComposing: boolean) {
                 const wasPinned = effectiveIds.includes(tile.id);
                 if (togglePinnedTile(tile.id)) {
                     pendingFocus.current = effectiveIds[effectiveIds.indexOf(tile.id) + 1] ?? null;
-                    setPanel({ ...currentPanel, status: `${tile.label} ${wasPinned ? "unpinned" : "pinned"}.` });
+                    setPanel({ ...currentPanel, status: wasPinned ? text(`${tile.label} unpinned.`, `Naalis sa naka-pin ang ${tile.label}.`) : text(`${tile.label} pinned.`, `Naka-pin ang ${tile.label}.`) });
                     edit.actions.touchActivity();
                 } else {
-                    setPanel({ ...currentPanel, status: `Could not change pin for ${tile.label}.` });
+                    setPanel({ ...currentPanel, status: text(`Could not change pin for ${tile.label}.`, `Hindi mabago ang pagkaka-pin ng ${tile.label}.`) });
                 }
             },
         },
