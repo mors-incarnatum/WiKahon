@@ -97,6 +97,13 @@ Run these from `seals/`:
 * `npm run lint` — Run ESLint
 * `npm test` — Run the Vitest test suite
 
+## Team members
+
+* **Arambulo, Sean Marthy**
+* **Eustaquio, Quinn Tyler**
+* **Lumbao, Leila John**
+* **San Jose, Kyrstie Joyce**
+
 <!-- TOP CONTRIBUTORS -->
 ## Top Contributors
 
